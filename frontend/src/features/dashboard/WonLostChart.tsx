@@ -5,6 +5,7 @@ import type { Dashboard } from "./api";
 import { ChartDataTable } from "./ChartDataTable";
 import { monthPoints, showsYear, type MonthPoint } from "./months";
 import { useWidth } from "./useWidth";
+import { ValueTick } from "./ValueTick";
 import styles from "./Dashboard.module.css";
 
 const AXIS = "#52707A";
@@ -87,7 +88,7 @@ export function WonLostChart({ months }: { months: Dashboard["months"] }) {
             width="100%"
             height={236}
             data={points}
-            margin={{ top: 12, right: 8, bottom: 4, left: 0 }}
+            margin={{ top: 12, right: 8, bottom: 0, left: 0 }}
             barGap={2}
             accessibilityLayer={false}
           >
@@ -106,7 +107,8 @@ export function WonLostChart({ months }: { months: Dashboard["months"] }) {
               tickLine={false}
               axisLine={false}
               width={28}
-              tick={{ fill: AXIS, fontSize: 13 }}
+              tickMargin={4}
+              tick={<ValueTick />}
             />
             <Tooltip content={<WonLostTooltip />} cursor={{ fill: "rgba(7, 59, 76, 0.04)" }} isAnimationActive={false} />
             <Bar dataKey="won_count" name="Won" fill={WON} radius={[4, 4, 0, 0]} maxBarSize={12} isAnimationActive={false} />

@@ -4,6 +4,7 @@ import { money, moneyShort, plural } from "../../lib/format";
 import type { Dashboard } from "./api";
 import { ChartDataTable } from "./ChartDataTable";
 import { monthPoints, showsYear, type MonthPoint } from "./months";
+import { ValueTick } from "./ValueTick";
 import styles from "./Dashboard.module.css";
 
 const INK = "#073B4C";
@@ -74,17 +75,17 @@ export function RevenueChart({ months }: { months: Dashboard["months"] }) {
             width="100%"
             height={340}
             data={points}
-            margin={{ top: 30, right: 28, bottom: 6, left: 4 }}
+            margin={{ top: 30, right: 28, bottom: 0, left: 0 }}
             accessibilityLayer={false}
           >
             <CartesianGrid vertical={false} stroke={GRID} />
             <XAxis dataKey="short" tickLine={false} axisLine={false} interval={0} height={44} tick={<MonthTick points={points} />} />
             <YAxis
-              tickFormatter={(v: number) => moneyShort(v)}
               tickLine={false}
               axisLine={false}
               width={56}
-              tick={{ fill: AXIS, fontSize: 13 }}
+              tickMargin={6}
+              tick={<ValueTick format={(v) => moneyShort(v)} />}
               allowDecimals={false}
             />
             <Tooltip content={<RevenueTooltip />} cursor={{ stroke: GRID }} isAnimationActive={false} />
@@ -94,6 +95,7 @@ export function RevenueChart({ months }: { months: Dashboard["months"] }) {
               stroke="#037D5D"
               strokeWidth={2.5}
               fill="rgba(6, 214, 160, 0.16)"
+              fillOpacity={1}
               dot={{ r: 4.5, fill: "#06D6A0", stroke: "#FFFFFF", strokeWidth: 2 }}
               activeDot={{ r: 6, fill: "#06D6A0", stroke: "#FFFFFF", strokeWidth: 2 }}
               isAnimationActive={false}

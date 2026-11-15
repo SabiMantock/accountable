@@ -27,8 +27,13 @@ export function CardMenu({ deal, onMove }: { deal: DealRow; onMove: (stage: Stag
       <DropdownMenu.Portal>
         <DropdownMenu.Content
           className={styles.menu}
+          // As in the mockup: 6 pixels under the button, hanging 60 pixels past the
+          // card's right edge. Near the window's edge, Radix moves it back to keep the
+          // page's 24-pixel margin.
           align="end"
-          sideOffset={4}
+          alignOffset={-66}
+          sideOffset={6}
+          collisionPadding={24}
           aria-label={`Actions for ${deal.name}`}
           onCloseAutoFocus={(event) => {
             if (moved.current) event.preventDefault();

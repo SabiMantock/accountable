@@ -12,7 +12,7 @@
 .name:hover, .name:focus-visible { color: var(--cerulean-strong); }
 .org { margin-top: 1px; font-size: 13px; color: var(--ink-muted); }
 .none { font-style: italic; }
-.money { display: flex; align-items: baseline; gap: 8px; margin-top: 8px; font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 13px; }
+.money { display: flex; align-items: baseline; gap: 8px; margin-top: 8px; font: 400 13px/normal var(--font-mono); font-variant-numeric: tabular-nums; }
 .money strong { font-weight: 600; }
 .money span { color: var(--ink-muted); }
 .date { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 22px; margin-top: 2px; font-size: 13px; color: var(--ink-muted); }

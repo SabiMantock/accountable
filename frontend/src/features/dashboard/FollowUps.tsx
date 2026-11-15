@@ -30,7 +30,7 @@ export function FollowUps({ items }: { items: Dashboard["follow_ups"] }) {
             if (!list.length) return null;
             return (
               <div key={group} className={styles.fuGroupWrap}>
-                <h3 className={[styles.fuGroup, group === "overdue" ? styles.alertText : ""].join(" ")}>{BUCKET_NAMES[group]}</h3>
+                <h3 className={[styles.fuGroup, group === "overdue" ? styles.fuGroupOverdue : ""].join(" ")}>{BUCKET_NAMES[group]}</h3>
                 <ul>
                   {list.map((f) => {
                     const day = parseDay(f.follow_up_date);
