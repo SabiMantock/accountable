@@ -5,13 +5,45 @@ from datetime import date
 from pathlib import Path
 from typing import Literal
 
-from fastapi import APIRouter, Depends, FastAPI
+from fastapi import APIRouter, Depends, FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from sqlalchemy import Connection
 
 from backend import sample_data, settings
 from backend.crm import router as crm_router
 from backend.db import get_conn, make_engine, metadata
+from backend.fields import REQUIRED_MESSAGES, FieldErrors
+
+CHECK_FIELDS = "Check the fields marked in the form"
+
+
+def field_errors_response(errors: dict[str, str]) -> JSONResponse:
+    return JSONResponse(status_code=422, content={"detail": CHECK_FIELDS, "errors": errors})
+
+
+def validation_errors(_request: Request, exc: RequestValidationError) -> JSONResponse:
+    """Turns Pydantic's errors into one plain message per field."""
+    errors: dict[str, str] = {}
+    for error in exc.errors():
+        location = [str(part) for part in error["loc"] if part not in ("body", "query", "path")]
+        field = location[0] if location else "body"
+        if field in errors:
+            continue
+        if error["type"] == "missing":
+            errors[field] = REQUIRED_MESSAGES.get(field, "Fill in this field")
+        elif error["type"] in ("model_attributes_type", "dict_type", "json_invalid"):
+            errors[field] = "Send the fields as a JSON object"
+        elif error["type"] == "custom" or error["type"] == "invalid":
+            errors[field] = error["msg"]
+        else:
+            errors[field] = error["msg"].removeprefix("Value error, ")
+    return field_errors_response(errors)
+
+
+def route_field_errors(_request: Request, exc: FieldErrors) -> JSONResponse:
+    return field_errors_response(exc.errors)
 
 
 def prepare_database(engine, path: Path) -> None:
@@ -50,6 +82,8 @@ def create_app(db_path: Path | str | None = None, test_mode: bool | None = None)
         engine.dispose()
 
     app = FastAPI(title="Accountable", lifespan=lifespan)
+    app.add_exception_handler(RequestValidationError, validation_errors)
+    app.add_exception_handler(FieldErrors, route_field_errors)
     app.state.engine = engine
     app.state.db_path = path
 

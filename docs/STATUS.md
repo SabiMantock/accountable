@@ -16,6 +16,8 @@
 - **Build, phase 1 (skeleton, commands, test harness):** root `package.json` with `frontend/` as a workspace, `pyproject.toml` with uv, a Vite + React placeholder page, the backend's settings, database, all six tables and the stage table, `GET /api/health` and `GET /api/stages`, `scripts/dev.mjs`, and a smoke test in Vitest, pytest and Playwright. `npm test` passes while `npm run dev` is running, and leaves `data/accountable.db` alone.
   - Differences from the plan: Playwright starts its web servers before `globalSetup`, so the previous run's test database is deleted by `e2e/serve-backend.mjs` just before uvicorn starts, instead of by `e2e/global-setup.ts`. Starlette's TestClient now wants `httpx2`, so that replaces `httpx`. Vite 8 already answers a proxy error with 502, so `vite.config.ts` needs no handler of its own.
 
+- **Build, phase 2 (backend records and deletes):** the DATA field rules in `backend/fields.py` with one plain message per field on a 422, create, read, edit and delete for organizations, contacts, deals and activities, the list counts and names the tables need, new deals at the top of their column, the activity follow-up rules, and the `delete-impact` counts. Short optional text fields (email, phone, job title, industry) are limited to 200 characters and websites to 2,000; the spec doesn't give a limit for these.
+
 ## Next
 
-- **Build:** phase 2 of `docs/plan.md`, backend records and deletes.
+- **Build:** phase 3 of `docs/plan.md`, deal rules and timelines.

@@ -2,7 +2,8 @@
 
 from fastapi import APIRouter
 
-from backend.crm import stages
+from backend.crm import activities, contacts, deals, organizations, stages
 
 router = APIRouter()
-router.include_router(stages.router)
+for module in (stages, organizations, contacts, deals, activities):
+    router.include_router(module.router)
