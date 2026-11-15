@@ -13,8 +13,9 @@
 
 - **Build, part 1:** `docs/plan.md` written: the files that change, ten phases of work, the risks and what to do about each, and the unit and end-to-end tests that prove it. A traceability table at the end maps all 79 spec IDs to their phase and tests, with a one-line command to check none is missing. The code structure was then revised: the backend grouped by business area (`backend/crm/`, one module per resource), and the frontend by feature (`src/features/`, with generic pieces in `src/ui/`).
 
+- **Build, phase 1 (skeleton, commands, test harness):** root `package.json` with `frontend/` as a workspace, `pyproject.toml` with uv, a Vite + React placeholder page, the backend's settings, database, all six tables and the stage table, `GET /api/health` and `GET /api/stages`, `scripts/dev.mjs`, and a smoke test in Vitest, pytest and Playwright. `npm test` passes while `npm run dev` is running, and leaves `data/accountable.db` alone.
+  - Differences from the plan: Playwright starts its web servers before `globalSetup`, so the previous run's test database is deleted by `e2e/serve-backend.mjs` just before uvicorn starts, instead of by `e2e/global-setup.ts`. Starlette's TestClient now wants `httpx2`, so that replaces `httpx`. Vite 8 already answers a proxy error with 502, so `vite.config.ts` needs no handler of its own.
+
 ## Next
 
-- **Build:** phase 1 of `docs/plan.md`, in a fresh session.
-
-No app code yet, so there's nothing to run.
+- **Build:** phase 2 of `docs/plan.md`, backend records and deletes.

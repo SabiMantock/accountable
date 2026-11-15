@@ -1,0 +1,26 @@
+{
+  "name": "accountable",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "frontend"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "test": "npm run test:unit && npm run test:backend && npm run test:e2e",
+    "test:unit": "npm run test -w frontend",
+    "test:backend": "uv run pytest",
+    "test:e2e": "playwright test",
+    "seed": "uv run python -m backend.cli seed",
+    "clear": "uv run python -m backend.cli clear"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.0",
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^26.6.6"
+  }
+}
