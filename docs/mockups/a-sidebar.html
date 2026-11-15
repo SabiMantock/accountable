@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accountable mockup A: sidebar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="tokens.css">
+<style>
+  /* Mockup A: a Midnight sidebar, figures in tiles, panels on a 12-column grid. */
+  .shell { display: grid; grid-template-columns: 216px 1fr; min-height: 100vh; }
+
+  /* The dark column runs the full height of the page; its contents stay in view. */
+  .sidebar { background: var(--ink); color: var(--dark-ink); padding: 0 14px; }
+  .sidebar-inner { position: sticky; top: 0; padding: 24px 0; }
+  .sidebar :focus-visible { outline-color: var(--sea-green); }
+  .wordmark { display: flex; align-items: center; gap: 10px; padding: 0 10px 28px; font-size: 19px; font-weight: 600; color: #fff; }
+  .mark {
+    display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px;
+    background: var(--sea-green); color: var(--ink); font-size: 16px; font-weight: 700;
+  }
+  .nav a {
+    display: flex; align-items: center; gap: 12px;
+    height: 40px; padding: 0 12px; margin-bottom: 4px; border-radius: var(--r-control);
+    color: var(--dark-ink); font-weight: 500;
+  }
+  .nav a:hover { background: rgba(205, 216, 219, 0.1); text-decoration: none; }
+  .nav a[aria-current="page"] { background: var(--sea-green); color: var(--ink); font-weight: 600; }
+
+  /* Dashboard */
+  .dash { padding: 32px 36px 48px; }
+  .dash-head { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 24px; }
+  .dash-head h1 { font: 400 40px/1.1 var(--font-serif); letter-spacing: -0.01em; }
+  .dash-head p { margin-top: 4px; color: var(--ink-muted); font-size: 15px; }
+
+  .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 24px; }
+  .tile { grid-column: span 3; background: var(--panel); border-radius: var(--r-card); padding: 20px 22px; }
+  .tile-label { font-weight: 500; color: var(--ink-muted); }
+  .tile-value { margin: 6px 0 4px; font: 500 32px/1.15 var(--font-mono); letter-spacing: -0.03em; }
+  .tile-value small { font: 500 15px var(--font-sans); letter-spacing: 0; margin-left: 4px; }
+  .tile-sub { font-size: 13px; color: var(--ink-muted); }
+  .alert-text { color: var(--raspberry-strong); font-weight: 600; }
+
+  .panel { background: var(--panel); border-radius: var(--r-panel); padding: 24px; min-width: 0; }
+  .panel-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 16px; }
+  .panel h2 { font-size: 18px; font-weight: 600; line-height: 1.3; }
+  .panel-sub { font-size: 13px; color: var(--ink-muted); margin-top: 2px; }
+  .panel-figure { text-align: right; }
+  .panel-figure strong { display: block; font: 600 20px var(--font-mono); letter-spacing: -0.02em; }
+  .panel-figure span { font-size: 13px; color: var(--ink-muted); }
+
+  .revenue { grid-column: 1 / span 8; grid-row: 2; }
+  .followups { grid-column: 9 / span 4; grid-row: 2 / span 2; display: flex; flex-direction: column; }
+  .bars { grid-column: 1 / span 4; grid-row: 3; }
+  .funnel { grid-column: 5 / span 4; grid-row: 3; }
+  .recent { grid-column: 1 / -1; grid-row: 4; }
+
+  .legend { display: flex; gap: 16px; font-size: 13px; color: var(--ink-muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 10px; height: 10px; border-radius: 3px; background: var(--c); }
+
+  /* Funnel: label row above each centered bar, share between bars */
+  .fn-row-label { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
+  .fn-row-label b { font-weight: 600; }
+  .fn-row-label .num { font-weight: 600; }
+  .fn-track { display: flex; justify-content: center; }
+  .fn-bar { height: 22px; border-radius: 6px; background: var(--c); }
+  .fn-share { text-align: center; font-size: 13px; color: var(--ink-muted); padding: 3px 0 5px; }
+
+  /* Follow-ups */
+  .fu-scroll { flex: 1 1 0; min-height: 0; contain: size; overflow-y: auto; margin: 0 -8px; padding: 0 8px; }
+  .fu-group { display: flex; align-items: center; gap: 8px; margin: 14px 0 4px; font-size: 13px; font-weight: 600; }
+  .fu-group:first-child { margin-top: 0; }
+  .fu-group .count { font: 500 12px var(--font-mono); padding: 0 7px; border-radius: 999px; background: var(--lane); color: var(--ink); line-height: 20px; }
+  .fu-group.overdue { color: var(--raspberry-strong); }
+  .fu-group.overdue .count { background: var(--raspberry-strong); color: #fff; }
+  .fu-item { display: flex; gap: 12px; padding: 9px 0; }
+  .fu-item + .fu-item { box-shadow: 0 -1px 0 var(--rule); }
+  .fu-body { flex: 1; min-width: 0; }
+  .fu-text { line-height: 1.35; }
+  .fu-meta { display: flex; justify-content: space-between; gap: 8px; margin-top: 2px; font-size: 13px; }
+  .fu-due { color: var(--ink-muted); white-space: nowrap; }
+  .fu-due.overdue { color: var(--raspberry-strong); font-weight: 600; }
+
+  /* Recent activity */
+  .recent-list { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(5, auto); column-gap: 40px; }
+  .ra-item { display: flex; gap: 14px; align-items: flex-start; padding: 11px 0; box-shadow: 0 1px 0 var(--rule); }
+  .ra-icon { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--page); color: var(--ink-muted); }
+  .ra-icon.stage { background: var(--ink); color: var(--sea-green); }
+  .ra-body { flex: 1; min-width: 0; }
+  .ra-meta { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; margin-top: 1px; }
+  .ra-meta span { color: var(--ink-muted); white-space: nowrap; }
+
+  /* Pipeline */
+  .pipe { height: 100vh; display: flex; flex-direction: column; padding: 28px 28px 24px; }
+  .pipe-head { display: flex; align-items: center; gap: 40px; margin-bottom: 20px; }
+  .pipe-head h1 { font-size: 28px; font-weight: 600; line-height: 1.2; }
+  .pipe-sum { display: flex; gap: 32px; margin-right: auto; }
+  .pipe-sum strong { display: block; font: 600 20px/1.2 var(--font-mono); letter-spacing: -0.02em; }
+  .pipe-sum span { font-size: 13px; color: var(--ink-muted); }
+
+  .board { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(6, minmax(180px, 1fr)); gap: 12px; overflow-x: auto; }
+  .lane { display: flex; flex-direction: column; min-height: 0; background: var(--lane); border-radius: var(--r-panel); }
+  .lane-head { padding: 14px 10px 10px 14px; }
+  .lane-title { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+  .lane-title i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+  .lane-title .count { font: 500 13px var(--font-mono); color: var(--ink-muted); }
+  .lane-title .icon-btn { margin-left: auto; width: 28px; height: 28px; }
+  .lane-title .icon-btn:hover { background: var(--panel); }
+  .lane-value { font: 600 15px var(--font-mono); letter-spacing: -0.02em; margin-top: 4px; }
+  .lane-exp { font-size: 13px; color: var(--ink-muted); }
+  .lane-cards { flex: 1; min-height: 0; overflow-y: auto; padding: 2px 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+
+  .card { position: relative; background: var(--panel); border-radius: var(--r-card); padding: 11px 12px 12px; }
+  .card-name { padding-right: 24px; font-weight: 600; line-height: 1.3; color: var(--ink); display: block; }
+  .card-org { font-size: 13px; color: var(--ink-muted); margin-top: 1px; }
+  .card-org.none { font-style: italic; }
+  .card-money { display: flex; align-items: baseline; gap: 8px; margin-top: 8px; }
+  .card-money strong { font: 600 13px var(--font-mono); }
+  .card-money span { font: 400 13px var(--font-mono); color: var(--ink-muted); }
+  .card-date { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 2px; font-size: 13px; color: var(--ink-muted); min-height: 22px; }
+  .card-date.late { color: var(--raspberry-strong); font-weight: 600; }
+  .card .icon-btn { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to main content</a>
+<div class="shell">
+  <nav class="sidebar" aria-label="Main">
+    <div class="sidebar-inner">
+      <div class="wordmark"><span class="mark" aria-hidden="true">A</span>Accountable</div>
+      <ul class="nav" id="nav"></ul>
+    </div>
+  </nav>
+
+  <main id="main">
+    <section data-screen="dashboard" class="dash" aria-labelledby="dash-title">
+      <div class="dash-head">
+        <div>
+          <h1 id="dash-title">Good morning</h1>
+          <p>Sunday, 15 Nov 2026</p>
+        </div>
+        <a class="btn btn-primary" href="#">New deal</a>
+      </div>
+
+      <div class="grid">
+        <div class="tile">
+          <div class="tile-label">Open pipeline</div>
+          <div class="tile-value" id="t-open"></div>
+          <div class="tile-sub" id="t-open-sub"></div>
+        </div>
+        <div class="tile">
+          <div class="tile-label">Expected revenue</div>
+          <div class="tile-value" id="t-exp"></div>
+          <div class="tile-sub">Value times probability of close</div>
+        </div>
+        <div class="tile">
+          <div class="tile-label">Won this month</div>
+          <div class="tile-value" id="t-won"></div>
+          <div class="tile-sub" id="t-won-sub"></div>
+        </div>
+        <div class="tile">
+          <div class="tile-label">Follow-ups</div>
+          <div class="tile-value"><span class="alert-text">3</span><small class="alert-text">overdue</small></div>
+          <div class="tile-sub">2 due today, 7 upcoming</div>
+        </div>
+
+        <section class="panel revenue" aria-labelledby="rev-title">
+          <div class="panel-head">
+            <div>
+              <h2 id="rev-title">Revenue won by month</h2>
+              <p class="panel-sub">Last 12 months, by close date</p>
+            </div>
+            <div class="panel-figure"><strong id="rev-total"></strong><span>won in 12 months</span></div>
+          </div>
+          <div id="line"></div>
+        </section>
+
+        <section class="panel followups" aria-labelledby="fu-title">
+          <div class="panel-head">
+            <div>
+              <h2 id="fu-title">Follow-ups</h2>
+              <p class="panel-sub">12 open, oldest first</p>
+            </div>
+          </div>
+          <div class="fu-scroll" id="fu"></div>
+        </section>
+
+        <section class="panel bars" aria-labelledby="bars-title">
+          <div class="panel-head">
+            <div>
+              <h2 id="bars-title">Deals won and lost</h2>
+              <p class="panel-sub">Number of deals closed each month</p>
+            </div>
+          </div>
+          <div class="legend"><span><i style="--c: var(--sea-green)"></i>Won</span><span><i style="--c: var(--slate)"></i>Lost</span></div>
+          <div id="bars" style="margin-top: 12px"></div>
+        </section>
+
+        <section class="panel funnel" aria-labelledby="fn-title">
+          <div class="panel-head">
+            <div>
+              <h2 id="fn-title">Sales funnel</h2>
+              <p class="panel-sub">Value of all deals that reached each stage</p>
+            </div>
+          </div>
+          <div id="funnel"></div>
+        </section>
+
+        <section class="panel recent" aria-labelledby="ra-title">
+          <div class="panel-head"><h2 id="ra-title">Recent activity</h2></div>
+          <ul class="recent-list" id="recent"></ul>
+        </section>
+      </div>
+    </section>
+
+    <section data-screen="pipeline" class="pipe" aria-labelledby="pipe-title" hidden>
+      <div class="pipe-head">
+        <h1 id="pipe-title">Pipeline</h1>
+        <div class="pipe-sum" id="pipe-sum"></div>
+        <a class="btn btn-primary" href="#pipeline">New deal</a>
+      </div>
+      <div class="board" id="board"></div>
+    </section>
+  </main>
+</div>
+
+<script src="shared.js"></script>
+<script>
+  const { STAGES, DEALS, OPEN_TOTALS: OT, STAGE_TOTALS, THIS_MONTH, LAST_MONTH, FUNNEL, FOLLOW_UPS, RECENT, NAV, MONTHLY, money, plural, icon } = ACC;
+
+  document.getElementById("nav").innerHTML = NAV.map((n) =>
+    `<li><a href="#${n.key}" data-nav="${n.key}">${icon(n.key)}${n.name}</a></li>`).join("");
+
+  // Figures
+  document.getElementById("t-open").textContent = money(OT.value);
+  document.getElementById("t-open-sub").innerHTML = `${OT.count} open deals, <span class="alert-text">${OT.late} late</span>`;
+  document.getElementById("t-exp").textContent = money(OT.expected);
+  document.getElementById("t-won").textContent = money(THIS_MONTH.revenue);
+  document.getElementById("t-won-sub").textContent = `${plural(THIS_MONTH.won, "deal", "deals")}, against ${money(LAST_MONTH.revenue)} in October`;
+  document.getElementById("rev-total").textContent = money(MONTHLY.reduce((a, m) => a + m.revenue, 0));
+
+  // Funnel
+  const funnelMax = FUNNEL[0].value;
+  document.getElementById("funnel").innerHTML = FUNNEL.map((row, i) => `
+    ${i ? `<div class="fn-share">${row.share}% carried on</div>` : ""}
+    <div class="fn-row-label"><b>${row.stage.name}</b><span><span class="num">${money(row.value)}</span> <span class="muted">${row.count} deals</span></span></div>
+    <div class="fn-track"><div class="fn-bar" style="--c: ${row.stage.color}; width: ${(row.value / funnelMax) * 100}%"></div></div>`).join("");
+
+  // Follow-ups
+  document.getElementById("fu").innerHTML = FOLLOW_UPS.map((g) => `
+    <div class="fu-group ${g.group === "Overdue" ? "overdue" : ""}">${g.group} <span class="count">${g.items.length}</span></div>
+    <ul>${g.items.map((f) => `
+      <li class="fu-item">
+        <span class="check" role="checkbox" aria-checked="false" aria-label="Mark done: ${f.text}" tabindex="0"></span>
+        <div class="fu-body">
+          <div class="fu-text">${f.text}</div>
+          <div class="fu-meta"><a href="#">${f.record}</a><span class="fu-due ${g.group === "Overdue" ? "overdue" : ""}">${f.due}</span></div>
+        </div>
+      </li>`).join("")}</ul>`).join("");
+
+  // Recent activity
+  document.getElementById("recent").innerHTML = RECENT.map((r) => `
+    <li class="ra-item">
+      <span class="ra-icon ${r.type === "stage" ? "stage" : ""}">${icon(r.type, "icon-sm")}</span>
+      <div class="ra-body">
+        <div>${r.text}</div>
+        <div class="ra-meta"><a href="#">${r.record}</a><span>${r.when}</span></div>
+      </div>
+    </li>`).join("");
+
+  // Pipeline
+  document.getElementById("pipe-sum").innerHTML = `
+    <div><strong>${OT.count}</strong><span>open deals</span></div>
+    <div><strong>${money(OT.value)}</strong><span>total value</span></div>
+    <div><strong>${money(OT.expected)}</strong><span>expected revenue</span></div>`;
+
+  const card = (deal) => `
+    <article class="card ${deal.name === "Telehealth licences" ? "focus-demo" : ""}">
+      <a class="card-name" href="#">${deal.name}</a>
+      <div class="card-org ${deal.org ? "" : "none"}">${deal.org || "No organization"}</div>
+      <div class="card-money"><strong>${money(deal.value)}</strong><span>${deal.prob}%</span></div>
+      <div class="card-date ${deal.late ? "late" : ""}">
+        <span>${deal.close || "No close date"}</span>
+        ${deal.late ? `<span class="badge-late">${icon("clock", "icon-sm")}Late</span>` : ""}
+      </div>
+      <button class="icon-btn" aria-label="Actions for ${deal.name}">${icon("more", "icon-sm")}</button>
+    </article>`;
+
+  document.getElementById("board").innerHTML = STAGES.map((s) => {
+    const t = STAGE_TOTALS[s.key];
+    return `
+    <section class="lane" aria-label="${s.name}">
+      <div class="lane-head">
+        <div class="lane-title"><i style="--c: ${s.color}${s.key === "lost" ? "; box-shadow: inset 0 0 0 1.5px var(--slate)" : ""}"></i>${s.name}<span class="count">${t.count}</span>
+          <button class="icon-btn" aria-label="Add deal to ${s.name}">${icon("plus", "icon-sm")}</button></div>
+        <div class="lane-value">${money(t.value)}</div>
+        <div class="lane-exp">${money(t.expected)} expected</div>
+      </div>
+      <div class="lane-cards">${DEALS[s.key].map(card).join("")}</div>
+    </section>`;
+  }).join("");
+
+  // Charts are drawn at the size of their panel, once the fonts are in.
+  const light = { grid: "#E3EAEC", axis: "#52707A", label: "#073B4C", surface: "#FFFFFF" };
+  function charts() {
+    ACC.lineChart(document.getElementById("line"), {
+      height: 250, label: "Revenue won by month, last 12 months",
+      t: { ...light, stroke: "#037D5D", area: "rgba(6, 214, 160, 0.16)", dot: "#06D6A0" },
+    });
+    ACC.barChart(document.getElementById("bars"), {
+      height: 300, label: "Deals won and lost by month, last 12 months",
+      t: { ...light, won: "#06D6A0", lost: "#7A9199" },
+    });
+  }
+  ACC.router();
+  document.fonts.ready.then(() => { if (location.hash !== "#pipeline") charts(); });
+  document.addEventListener("screen", (e) => { if (e.detail === "dashboard") charts(); });
+</script>
+</body>
+</html>

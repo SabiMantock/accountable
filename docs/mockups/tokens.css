@@ -1,0 +1,110 @@
+/* Design tokens from docs/spec.md, shared by the three mockups. */
+
+:root {
+  --page: #F0F4F5;
+  --panel: #FFFFFF;
+  --lane: #E6EDEF;
+  --ink: #073B4C;
+  --ink-muted: #52707A;
+  --rule: #E3EAEC;
+  --field-border: #7A9199;
+  --slate: #7A9199;
+
+  --sea-green: #06D6A0;
+  --sea-green-text: #037D5D;
+  --marigold: #FFC145;
+  --marigold-text: #946300;
+  --coral: #F78C6B;
+  --coral-text: #CB380B;
+  --cerulean: #118AB2;
+  --cerulean-strong: #0F7698;
+  --raspberry: #EF476F;
+  --raspberry-strong: #D91342;
+  --sea-mist: #CDD8DB;
+
+  /* On the Midnight surface */
+  --dark-ink: #CDD8DB;
+  --dark-muted: #9AB0B7;
+
+  --font-sans: "Instrument Sans", system-ui, sans-serif;
+  --font-serif: "Instrument Serif", Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --r-panel: 16px;
+  --r-card: 12px;
+  --r-control: 8px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+* { margin: 0; padding: 0; }
+html { color-scheme: light; }
+[hidden] { display: none !important; }
+body {
+  background: var(--page);
+  color: var(--ink);
+  font: 400 14px/1.5 var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+ul, ol { list-style: none; }
+a { color: var(--cerulean-strong); text-decoration: none; }
+a:hover { text-decoration: underline; }
+svg { display: block; }
+
+:focus-visible { outline: 2px solid var(--cerulean); outline-offset: 2px; }
+.focus-demo { outline: 2px solid var(--cerulean); outline-offset: 2px; }
+
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.muted { color: var(--ink-muted); }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+.skip-link { position: absolute; left: 16px; top: -48px; z-index: 10; background: var(--panel); padding: 8px 12px; border-radius: var(--r-control); }
+.skip-link:focus { top: 16px; }
+
+.icon { width: 18px; height: 18px; flex: none; }
+.icon-sm { width: 16px; height: 16px; flex: none; }
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  height: 36px; padding: 0 14px; border-radius: var(--r-control);
+  font-weight: 600; white-space: nowrap;
+}
+.btn-primary { background: var(--sea-green); color: var(--ink); }
+.btn-secondary { background: var(--sea-mist); color: var(--ink); }
+.icon-btn {
+  display: inline-grid; place-items: center;
+  width: 32px; height: 32px; border-radius: var(--r-control); color: var(--ink-muted);
+}
+.icon-btn:hover { background: var(--lane); color: var(--ink); }
+
+/* Badges: tint, Midnight text, a dot in the full color */
+.badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 22px; padding: 0 9px; border-radius: 999px;
+  font-size: 13px; font-weight: 500; white-space: nowrap;
+}
+.badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--dot); }
+.badge-late {
+  display: inline-flex; align-items: center; gap: 4px;
+  height: 22px; padding: 0 8px; border-radius: 999px;
+  background: var(--raspberry-strong); color: #fff;
+  font-size: 13px; font-weight: 600; white-space: nowrap;
+}
+.badge-late .icon-sm { width: 13px; height: 13px; }
+
+/* Checkbox look for follow-ups */
+.check {
+  flex: none; width: 18px; height: 18px; margin-top: 2px;
+  border: 1.5px solid var(--field-border); border-radius: 5px; background: var(--panel);
+}
+
+/* Chart text */
+.axis { font: 400 13px var(--font-sans); }
+.chart-label { font: 600 13px var(--font-mono); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
