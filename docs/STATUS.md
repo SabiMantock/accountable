@@ -11,8 +11,10 @@
 
 - **Design, part 4:** mockup D confirmed as the chosen design, and every concern in Part 3 of `docs/spec.md` marked as decided.
 
+- **Build, part 1:** `docs/plan.md` written: the files that change, ten phases of work, the risks and what to do about each, and the unit and end-to-end tests that prove it. A traceability table at the end maps all 79 spec IDs to their phase and tests, with a one-line command to check none is missing. The code structure was then revised: the backend grouped by business area (`backend/crm/`, one module per resource), and the frontend by feature (`src/features/`, with generic pieces in `src/ui/`).
+
 ## Next
 
-- **Build:** `docs/plan.md` in phases.
+- **Build:** phase 1 of `docs/plan.md`, in a fresh session.
 
 No app code yet, so there's nothing to run.
