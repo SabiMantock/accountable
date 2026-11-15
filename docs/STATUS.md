@@ -23,7 +23,7 @@ Open a new terminal afterwards, so both are on the path.
 | `npm run dev` | Installs what's missing, starts the backend and the frontend, and opens the dashboard in Chrome (or the default browser). Ctrl+C stops both. The first run takes a minute or two |
 | `npm run seed` | Replaces all the data with fresh sample data. Asks you to type `yes` first |
 | `npm run clear` | Deletes all the data, to start empty. Asks you to type `yes` first |
-| `npm test` | Runs Vitest, pytest and Playwright in turn (about 2.5 minutes). Uses its own database and ports, so it's safe while `npm run dev` is running. Needs Google Chrome installed |
+| `npm test` | Runs Vitest, pytest and Playwright in turn (about 2 minutes), all three even if one fails, then prints a summary and exits 1 if any test failed. Uses its own database and ports, so it's safe while `npm run dev` is running. Needs Google Chrome installed |
 
 The data lives in `data/accountable.db`, created and filled with sample data the first time the backend starts.
 
@@ -70,6 +70,7 @@ The data lives in `data/accountable.db`, created and filled with sample data the
   4. Chrome's console stayed empty apart from Vite's and React's development notices, except during step 5.
   5. Stopped the backend with the app open: the page showed "Accountable's server isn't responding. Check that `npm run dev` is still running, then try again." After starting it again, Try again brought the data back. The one console error in the session was that refused connection.
   6. `npm run seed` and `npm run clear`: answering anything but `yes` printed "Cancelled. Nothing was changed."; `yes` replaced or cleared the data, and the browser showed it after a refresh.
+- **`npm test` runs every suite, 15 Nov 2026:** it used to chain the suites with `&&`, so a failing Vitest test stopped the run before pytest and Playwright (checked: exit 1, the other two never started). `scripts/test.mjs` now runs all three in turn whatever happens, prints a PASS/FAIL line for each, and exits 1 if any failed. Checked with one deliberately failing test in each suite: all three ran, all three showed FAIL, exit 1. A test left with `.only` now fails the run (`--allowOnly=false` for Vitest, `--forbid-only` for Playwright), where before the other tests were quietly skipped. AGENTS.md has a Testing section. Totals unchanged: 67 Vitest, 184 pytest, 95 Playwright, all passing.
 
 ## Differences from the spec and plan, for review
 

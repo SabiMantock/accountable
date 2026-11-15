@@ -11,10 +11,10 @@
   },
   "scripts": {
     "dev": "node scripts/dev.mjs",
-    "test": "npm run test:unit && npm run test:backend && npm run test:e2e",
-    "test:unit": "npm run test -w frontend",
+    "test": "node scripts/test.mjs",
+    "test:unit": "npm run test -w frontend -- --allowOnly=false",
     "test:backend": "uv run pytest",
-    "test:e2e": "playwright test",
+    "test:e2e": "playwright test --forbid-only",
     "seed": "uv run python -m backend.cli seed",
     "clear": "uv run python -m backend.cli clear"
   },
