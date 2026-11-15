@@ -31,6 +31,8 @@
 - **Build, phase 8 (pipeline):** the board from the deals list, lane headings with count, total and expected revenue, cards as in the mockup; the card menu ("Move to" and "Open deal"); dragging with the mouse (into the middle of a lane, within a lane, onto an empty lane); dragging with the keyboard, worked out from lane and place rather than screen position, with each step spoken; the instant update with `applyMove`, put back with a message if the save fails; "Add deal to …" in each lane; the open totals and the bar of open value by stage; lanes that fill the window and scroll on their own, and a board that scrolls sideways below 1440 pixels. `applyMove` and `/move` run the same nine cases from `backend/tests/move_cases.json`.
   - Fixes found along the way: the above/below decision for a mouse drop was made only when the pointer entered a card, so it now runs on every pointer move; after a drop the board keeps showing the new place until the cache has it, which stops a one-frame flicker and keeps keyboard focus on the moved card; muted text on the lane grey was 4.48:1, under AA, so lanes use a slightly darker shade (`--ink-muted-on-lane`, 5.17:1), a token the spec's color table doesn't list.
 
+- **Build, phase 9 (dashboard):** the headline panel (greeting, today's date, the four figures, the revenue line chart with its 12-month total and the highest and latest months labelled); the won and lost bar chart, labelling every other month when narrow; the stepped funnel in HTML and CSS with each value past its bar; follow-ups grouped with date blocks and "Mark done"; recent activity in two columns of five; each chart as a figure with a name, a one-line summary and a table for screen readers; an empty state in every panel. The dashboard is fetched again each time it's opened.
+
 ## Next
 
-- **Build:** phase 9 of `docs/plan.md`, the dashboard.
+- **Build:** phase 10 of `docs/plan.md`, hardening and sign-off.
