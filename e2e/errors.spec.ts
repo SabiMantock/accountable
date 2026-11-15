@@ -43,4 +43,8 @@ test("a record that doesn't exist says so, with a link back (UI-7)", async ({ pa
 
   await page.goto("/organizations/abc");
   await expect(page.getByRole("heading", { name: "This organization doesn't exist. It may have been deleted." })).toBeVisible();
+
+  // An id too big for the database: it used to show "Something went wrong on the server (500)".
+  await page.goto("/deals/99999999999999999999");
+  await expect(page.getByRole("heading", { name: "This deal doesn't exist. It may have been deleted." })).toBeVisible();
 });

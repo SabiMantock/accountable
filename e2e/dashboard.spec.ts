@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { createActivity, createContact, createDeal, findByName, get, type Row } from "./api";
+import { createActivity, createContact, findByName, get, type Row } from "./api";
 import { day, money, todayIso } from "./helpers";
 
 const OPEN = ["new", "qualified", "proposal", "negotiation"];

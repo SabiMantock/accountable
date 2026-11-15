@@ -12,7 +12,7 @@ import { MoneyField } from "../../ui/MoneyField";
 import { useContacts } from "../contacts/api";
 import { useOrganizations } from "../organizations/api";
 import { useCreateDeal, useUpdateDeal, type Deal, type DealRow } from "./api";
-import { stage as stageOf, stageAutofill, STAGES, type StageKey } from "./stages";
+import { dealEdit, stage as stageOf, stageAutofill, STAGES, type StageKey } from "./stages";
 import styles from "./DealForm.module.css";
 
 type Values = {
@@ -100,7 +100,7 @@ function DealForm({ deal, defaults, onCancel, onSaved }: Omit<Props, "open" | "o
       contact_id: values.contact_id,
     };
     try {
-      const saved = deal ? await update.mutateAsync(changedOnly(body, dirtyFields)) : await create.mutateAsync(body);
+      const saved = deal ? await update.mutateAsync(dealEdit(body, changedOnly(body, dirtyFields), deal)) : await create.mutateAsync(body);
       onSaved?.(saved, !deal);
     } catch (error) {
       setFormError(showServerErrors(error, setError, FIELDS));
@@ -160,7 +160,7 @@ function DealForm({ deal, defaults, onCancel, onSaved }: Omit<Props, "open" | "o
             <Controller
               control={control}
               name="close_date"
-              render={({ field }) => <DateField control={p} labelId={labelId} value={field.value} onChange={field.onChange} optional placeholder="No close date" />}
+              render={({ field }) => <DateField control={p} labelId={labelId} value={field.value} onChange={field.onChange} buttonRef={field.ref} optional placeholder="No close date" />}
             />
           )}
         </Field>
@@ -178,7 +178,7 @@ function DealForm({ deal, defaults, onCancel, onSaved }: Omit<Props, "open" | "o
               control={control}
               name="organization_id"
               render={({ field }) => (
-                <Combobox control={p} labelId={labelId} noun="organizations" options={orgOptions} value={field.value} onChange={field.onChange} />
+                <Combobox control={p} labelId={labelId} noun="organizations" options={orgOptions} value={field.value} onChange={field.onChange} inputRef={field.ref} />
               )}
             />
           )}
@@ -195,6 +195,7 @@ function DealForm({ deal, defaults, onCancel, onSaved }: Omit<Props, "open" | "o
                   noun="contacts"
                   options={contactOptions}
                   value={field.value}
+                  inputRef={field.ref}
                   onChange={(id) => {
                     field.onChange(id);
                     // Picking a contact fills an empty organization with theirs.

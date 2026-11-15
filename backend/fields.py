@@ -8,13 +8,19 @@ import re
 from datetime import UTC, date, datetime
 from typing import Annotated, Any
 
+from fastapi import Path
 from pydantic import PlainValidator
 from pydantic_core import PydanticCustomError
+
+from backend.db import MAX_INTEGER
 
 NAME_MAX = 200
 SHORT_TEXT_MAX = 200
 WEBSITE_MAX = 2000
 LONG_TEXT_MAX = 5000
+# The largest whole number a browser holds exactly (JavaScript's Number.MAX_SAFE_INTEGER),
+# so a value always reads back as it was saved. The frontend has the same limit.
+MONEY_MAX = 2**53 - 1
 
 # What a missing required field says, when the field isn't sent at all.
 REQUIRED_MESSAGES = {
@@ -117,6 +123,8 @@ def _money(value: Any) -> int:
     number = _whole_number(value, "Enter a whole number of dollars")
     if number < 0:
         raise _error("Enter a value of $0 or more")
+    if number > MONEY_MAX:
+        raise _error(f"Enter a value of ${MONEY_MAX:,} or less")
     return number
 
 
@@ -156,6 +164,12 @@ def _when(value: Any) -> datetime:
     return moment.astimezone(UTC)
 
 
+def could_be_an_id(value: int) -> bool:
+    """A record's id is a whole number from 1 to the largest the database holds. Any
+    other is the id of a record that doesn't exist, without asking the database."""
+    return 1 <= value <= MAX_INTEGER
+
+
 def _optional_id(value: Any) -> int | None:
     if value is None:
         return None
@@ -184,3 +198,6 @@ Probability = Annotated[int, PlainValidator(_probability, json_schema_input_type
 OptionalDate = Annotated[date | None, PlainValidator(_optional_date, json_schema_input_type=str | None)]
 When = Annotated[datetime, PlainValidator(_when, json_schema_input_type=str)]
 OptionalId = Annotated[int | None, PlainValidator(_optional_id, json_schema_input_type=int | None)]
+# The id in a route's address, such as /api/deals/{deal_id}. One no record can have is
+# answered as a 404 (validation_errors in backend/main.py).
+RecordId = Annotated[int, Path(ge=1, le=MAX_INTEGER)]

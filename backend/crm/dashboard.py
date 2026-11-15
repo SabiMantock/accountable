@@ -16,12 +16,12 @@ Definitions the spec leaves room for:
 
 from datetime import date, datetime, timedelta
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter
 from sqlalchemy import Connection, select
 
 from backend.crm.stages import OPEN_STAGES
 from backend.crm.tables import activities, contacts, deals, stage_changes
-from backend.db import get_conn, utc_now
+from backend.db import Conn, utc_now
 
 router = APIRouter()
 
@@ -223,5 +223,5 @@ def build_dashboard(conn: Connection, today: date, now: datetime) -> dict:
 
 
 @router.get("/dashboard")
-def dashboard(conn: Connection = Depends(get_conn)) -> dict:
+def dashboard(conn: Conn) -> dict:
     return build_dashboard(conn, date.today(), utc_now())

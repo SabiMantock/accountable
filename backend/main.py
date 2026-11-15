@@ -5,18 +5,22 @@ from datetime import date
 from pathlib import Path
 from typing import Literal
 
-from fastapi import APIRouter, Depends, FastAPI, Request
+from fastapi import APIRouter, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
-from sqlalchemy import Connection
 
 from backend import sample_data, settings
 from backend.crm import router as crm_router
-from backend.db import get_conn, make_engine, metadata
+from backend.db import Conn, make_engine, metadata
 from backend.fields import REQUIRED_MESSAGES, FieldErrors
 
 CHECK_FIELDS = "Check the fields marked in the form"
+
+# The only names the API answers to. A web page that points its own domain at
+# 127.0.0.1 (DNS rebinding) sends that domain as the Host, and gets a 400.
+LOCAL_HOSTS = ["127.0.0.1", "localhost"]
 
 
 def field_errors_response(errors: dict[str, str]) -> JSONResponse:
@@ -25,6 +29,10 @@ def field_errors_response(errors: dict[str, str]) -> JSONResponse:
 
 def validation_errors(_request: Request, exc: RequestValidationError) -> JSONResponse:
     """Turns Pydantic's errors into one plain message per field."""
+    # An id in the address that no record can have, such as one too big for the
+    # database, or not a number, is a record that doesn't exist (UI-7).
+    if any(error["loc"][0] == "path" for error in exc.errors()):
+        return JSONResponse(status_code=404, content={"detail": "This record doesn't exist"})
     errors: dict[str, str] = {}
     for error in exc.errors():
         location = [str(part) for part in error["loc"] if part not in ("body", "query", "path")]
@@ -70,7 +78,7 @@ test_router = APIRouter()
 
 
 @test_router.post("/test/reset", status_code=204)
-def reset(body: ResetRequest, conn: Connection = Depends(get_conn)) -> None:
+def reset(body: ResetRequest, conn: Conn) -> None:
     """Test mode only: replaces everything with a known set of data."""
     sample_data.clear_all(conn)
     if body.data == "sample":
@@ -92,6 +100,7 @@ def create_app(db_path: Path | str | None = None, test_mode: bool | None = None)
         engine.dispose()
 
     app = FastAPI(title="Accountable", lifespan=lifespan)
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=LOCAL_HOSTS)
     app.add_exception_handler(RequestValidationError, validation_errors)
     app.add_exception_handler(FieldErrors, route_field_errors)
     app.state.engine = engine

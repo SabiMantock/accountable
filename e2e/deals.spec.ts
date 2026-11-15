@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { findByName, get, type Row } from "./api";
+import { createDeal, createOrganization, findByName, get, remove, type Row } from "./api";
 import { day, money, todayIso } from "./helpers";
 
 const table = (page: import("@playwright/test").Page) => page.getByRole("table");
@@ -160,6 +160,45 @@ test("edit sends only what changed, and a stage change applies the stage's proba
   deal = await findByName(request, "deals", "Branch kiosks");
   expect([deal.stage, deal.probability]).toEqual(["negotiation", 70]);
   await expect(table(page).getByRole("row", { name: /Branch kiosks/ })).toContainText(money(61000 * 0.7));
+});
+
+test("an error from the server on a picker puts focus on that picker (UI-5)", async ({ page, request, consoleGuard }) => {
+  consoleGuard.allow("Failed to load resource: the server responded with a status of 422");
+  const org = await createOrganization(request, { name: "Gone Before Saving" });
+  await page.goto("/deals");
+  const dialog = await openNewDeal(page);
+  await dialog.getByLabel("Name").fill("Picker focus");
+  await dialog.getByLabel("Value").fill("1000");
+  await dialog.getByRole("combobox", { name: "Organization" }).fill("Gone Before");
+  await page.getByRole("listbox", { name: "Organization" }).getByRole("option", { name: "Gone Before Saving" }).click();
+  // Deleted elsewhere while the form is open, so the backend refuses it.
+  await remove(request, `/organizations/${org.id}`);
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(dialog.getByText("Choose an organization from the list")).toBeVisible();
+  await expect(dialog.getByRole("combobox", { name: "Organization" })).toBeFocused();
+});
+
+test("after a change of stage, a probability and close date set back to the saved ones are what's saved", async ({ page, request }) => {
+  // STAGE-2 and STAGE-3. The 1st of this month, or the 2nd on the 1st, so it's in the calendar and isn't today.
+  const closed = `${todayIso().slice(0, 8)}${new Date().getDate() === 1 ? "02" : "01"}`;
+  await createDeal(request, { name: "Signed on the day", stage: "proposal", probability: 55, close_date: closed });
+  await page.goto("/deals");
+  await page.getByLabel("Search deals").fill("Signed on the day");
+  await page.getByRole("button", { name: "Edit Signed on the day" }).click();
+  const dialog = page.getByRole("dialog", { name: "Edit Signed on the day" });
+
+  await dialog.getByLabel("Stage").selectOption("won");
+  await expect(dialog.getByLabel("Probability of close")).toHaveValue("100");
+  await expect(dialog.getByRole("button", { name: /Close date/ })).toContainText(day(new Date()));
+  await dialog.getByLabel("Probability of close").fill("55");
+  await dialog.getByRole("button", { name: /Close date/ }).click();
+  await page.getByRole("button", { name: new RegExp(`, ${day(closed)}$`) }).click();
+  await expect(dialog.getByRole("button", { name: /Close date/ })).toContainText(day(closed));
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(dialog).toBeHidden();
+
+  const deal = await findByName(request, "deals", "Signed on the day");
+  expect([deal.stage, deal.probability, deal.close_date]).toEqual(["won", 55, closed]);
 });
 
 test("search looks in name, organization and main contact", async ({ page }) => {

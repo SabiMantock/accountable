@@ -5,8 +5,6 @@ declare module "@tanstack/react-query" {
     mutationMeta: {
       /** A deleted record's key, such as ["deals", 12]: dropped from the cache, not refetched. */
       deleted?: QueryKey;
-      /** The move on the pipeline handles its own cache (phase 8). */
-      skipRefresh?: boolean;
     };
   }
 }

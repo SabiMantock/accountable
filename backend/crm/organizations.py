@@ -1,13 +1,13 @@
 """Organizations: models, queries and routes."""
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel
 from sqlalchemy import Connection, delete, func, insert, select, update
 
 from backend.crm.stages import OPEN_STAGES
 from backend.crm.tables import contacts, deals, organizations
-from backend.db import get_conn
-from backend.fields import LongText, Name, ShortText, Website
+from backend.db import Conn
+from backend.fields import LongText, Name, RecordId, ShortText, Website, could_be_an_id
 
 router = APIRouter(prefix="/organizations")
 
@@ -56,6 +56,8 @@ def _with_counts():
 
 
 def exists(conn: Connection, organization_id: int) -> bool:
+    if not could_be_an_id(organization_id):
+        return False
     found = conn.execute(select(organizations.c.id).where(organizations.c.id == organization_id))
     return found.first() is not None
 
@@ -98,25 +100,25 @@ def get_one(conn: Connection, organization_id: int) -> dict:
 
 
 @router.get("")
-def list_organizations(conn: Connection = Depends(get_conn)) -> list[dict]:
+def list_organizations(conn: Conn) -> list[dict]:
     rows = conn.execute(_with_counts().order_by(func.lower(organizations.c.name), organizations.c.id))
     return [dict(r._mapping) for r in rows]
 
 
 @router.post("", status_code=201)
-def create_organization(body: OrganizationCreate, conn: Connection = Depends(get_conn)) -> dict:
+def create_organization(body: OrganizationCreate, conn: Conn) -> dict:
     new_id = conn.execute(insert(organizations).values(**body.model_dump())).inserted_primary_key[0]
     return get_one(conn, new_id)
 
 
 @router.get("/{organization_id}")
-def read_organization(organization_id: int, conn: Connection = Depends(get_conn)) -> dict:
+def read_organization(organization_id: RecordId, conn: Conn) -> dict:
     return get_one(conn, organization_id)
 
 
 @router.patch("/{organization_id}")
 def patch_organization(
-    organization_id: int, body: OrganizationPatch, conn: Connection = Depends(get_conn)
+    organization_id: RecordId, body: OrganizationPatch, conn: Conn
 ) -> dict:
     if not exists(conn, organization_id):
         raise HTTPException(404, "This organization doesn't exist")
@@ -127,7 +129,7 @@ def patch_organization(
 
 
 @router.get("/{organization_id}/delete-impact")
-def organization_delete_impact(organization_id: int, conn: Connection = Depends(get_conn)) -> dict:
+def organization_delete_impact(organization_id: RecordId, conn: Conn) -> dict:
     if not exists(conn, organization_id):
         raise HTTPException(404, "This organization doesn't exist")
     count = lambda table: conn.execute(  # noqa: E731
@@ -137,7 +139,7 @@ def organization_delete_impact(organization_id: int, conn: Connection = Depends(
 
 
 @router.delete("/{organization_id}", status_code=204)
-def delete_organization(organization_id: int, conn: Connection = Depends(get_conn)) -> Response:
+def delete_organization(organization_id: RecordId, conn: Conn) -> Response:
     """Its contacts and deals stay, without the organization (the foreign keys set null)."""
     result = conn.execute(delete(organizations).where(organizations.c.id == organization_id))
     if result.rowcount == 0:

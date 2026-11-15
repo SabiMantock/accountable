@@ -7,11 +7,16 @@ later only touches this file.
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Annotated
 
-from fastapi import Request
+from fastapi import Depends, Request
 from sqlalchemy import Connection, DateTime, Engine, MetaData, TypeDecorator, create_engine, event
 
 metadata = MetaData()
+
+# The largest whole number the database holds (SQLite's INTEGER, and Postgres's bigint
+# later). A bigger one fails in the driver, so it's refused before it gets there.
+MAX_INTEGER = 2**63 - 1
 
 
 class UtcDateTime(TypeDecorator):
@@ -55,12 +60,27 @@ def make_engine(path: Path) -> Engine:
 
     @event.listens_for(engine, "begin")
     def _on_begin(conn):
-        conn.exec_driver_sql("BEGIN")
+        # A transaction that will write takes the write lock as it starts. Taken later,
+        # after a read, SQLite fails it with "database is locked" when another write is
+        # under way, instead of waiting for it as the busy timeout allows.
+        conn.exec_driver_sql("BEGIN IMMEDIATE" if conn.get_execution_options().get("writes") else "BEGIN")
 
     return engine
 
 
+READ_METHODS = ("GET", "HEAD", "OPTIONS")
+
+
 def get_conn(request: Request) -> Iterator[Connection]:
-    """FastAPI dependency: one connection and one transaction per request."""
-    with request.app.state.engine.begin() as conn:
-        yield conn
+    """FastAPI dependency: one connection and one transaction per request. A request
+    that can change data waits for a write already under way; a read never waits."""
+    with request.app.state.engine.connect() as conn:
+        conn.execution_options(writes=request.method not in READ_METHODS)
+        with conn.begin():
+            yield conn
+
+
+# What every route takes. It commits when the route returns, before the reply is
+# sent: FastAPI's default scope would commit after the reply, so a request made as
+# soon as a save answers could read the data from before it.
+Conn = Annotated[Connection, Depends(get_conn, scope="function")]

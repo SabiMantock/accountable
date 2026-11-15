@@ -26,6 +26,37 @@ def test_value_is_a_whole_number_of_0_or_more(client, make):
         assert response.json()["errors"] == {"value": message}
 
 
+def test_value_is_at_most_what_a_browser_holds_exactly(client, make):
+    """$9,007,199,254,740,991, the largest whole number a browser holds exactly. A value
+    too big for the database used to be a 500."""
+    deal = make.deal("Biggest", value=2**53 - 1)
+    assert deal["value"] == 2**53 - 1
+    for value in (2**53, 10**20, 1e20):
+        for response in (
+            client.post("/api/deals", json={"name": "X", "value": value}),
+            client.patch(f"/api/deals/{deal['id']}", json={"value": value}),
+        ):
+            assert response.status_code == 422, value
+            assert response.json()["errors"] == {"value": "Enter a value of $9,007,199,254,740,991 or less"}
+
+
+def test_a_link_too_big_for_the_database_is_a_missing_record(client, make):
+    """It used to be a 500."""
+    deal = make.deal()
+    for too_big in (10**20, -(10**20)):
+        cases = {
+            "organization_id": "Choose an organization from the list",
+            "contact_id": "Choose a contact from the list",
+        }
+        for field, message in cases.items():
+            for response in (
+                client.post("/api/deals", json={"name": "X", "value": 1, field: too_big}),
+                client.patch(f"/api/deals/{deal['id']}", json={field: too_big}),
+            ):
+                assert response.status_code == 422, (field, too_big)
+                assert response.json()["errors"] == {field: message}
+
+
 def test_probability_is_0_to_100(client, make):
     assert make.deal("Low", probability=0)["probability"] == 0
     assert make.deal("High", probability=100)["probability"] == 100

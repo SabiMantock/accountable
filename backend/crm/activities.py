@@ -2,14 +2,14 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel
 from sqlalchemy import Connection, delete, insert, select, update
 
 from backend.crm import contacts as people
 from backend.crm.tables import ACTIVITY_TYPES, activities, contact_events, deals, stage_changes
-from backend.db import get_conn, utc_now
-from backend.fields import Description, FieldErrors, OptionalDate, OptionalId, When, one_of
+from backend.db import Conn, utc_now
+from backend.fields import Description, FieldErrors, OptionalDate, OptionalId, RecordId, When, could_be_an_id, one_of
 
 router = APIRouter()
 
@@ -49,11 +49,13 @@ def get_one(conn: Connection, activity_id: int) -> dict:
 
 
 def deal_exists(conn: Connection, deal_id: int) -> bool:
+    if not could_be_an_id(deal_id):
+        return False
     return conn.execute(select(deals.c.id).where(deals.c.id == deal_id)).first() is not None
 
 
 @router.post("/activities", status_code=201)
-def create_activity(body: ActivityCreate, conn: Connection = Depends(get_conn)) -> dict:
+def create_activity(body: ActivityCreate, conn: Conn) -> dict:
     values = body.model_dump()
     if (values["contact_id"] is None) == (values["deal_id"] is None):
         raise FieldErrors({"relates_to": "Log the activity on one contact or one deal"})
@@ -70,7 +72,7 @@ def create_activity(body: ActivityCreate, conn: Connection = Depends(get_conn)) 
 
 
 @router.patch("/activities/{activity_id}")
-def patch_activity(activity_id: int, body: ActivityPatch, conn: Connection = Depends(get_conn)) -> dict:
+def patch_activity(activity_id: RecordId, body: ActivityPatch, conn: Conn) -> dict:
     before = get_one(conn, activity_id)
     changes = body.model_dump(exclude_unset=True)
     follow_up_date = changes.get("follow_up_date", before["follow_up_date"])
@@ -85,7 +87,7 @@ def patch_activity(activity_id: int, body: ActivityPatch, conn: Connection = Dep
 
 
 @router.delete("/activities/{activity_id}", status_code=204)
-def delete_activity(activity_id: int, conn: Connection = Depends(get_conn)) -> Response:
+def delete_activity(activity_id: RecordId, conn: Conn) -> Response:
     result = conn.execute(delete(activities).where(activities.c.id == activity_id))
     if result.rowcount == 0:
         raise not_found()
@@ -137,7 +139,7 @@ def deal_entries(conn: Connection, deal_ids: dict[int, str], *, label: bool) -> 
 
 
 @router.get("/deals/{deal_id}/timeline")
-def deal_timeline(deal_id: int, conn: Connection = Depends(get_conn)) -> list[dict]:
+def deal_timeline(deal_id: RecordId, conn: Conn) -> list[dict]:
     name = conn.execute(select(deals.c.name).where(deals.c.id == deal_id)).scalar_one_or_none()
     if name is None:
         raise HTTPException(404, "This deal doesn't exist")
@@ -145,7 +147,7 @@ def deal_timeline(deal_id: int, conn: Connection = Depends(get_conn)) -> list[di
 
 
 @router.get("/contacts/{contact_id}/timeline")
-def contact_timeline(contact_id: int, conn: Connection = Depends(get_conn)) -> list[dict]:
+def contact_timeline(contact_id: RecordId, conn: Conn) -> list[dict]:
     """Their own activities, their "Became a customer" entries, and the activities and
     stage changes of the deals where they're the main contact now (ACT-3)."""
     if not people.exists(conn, contact_id):

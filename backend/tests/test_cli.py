@@ -3,16 +3,17 @@
 import os
 import subprocess
 import sys
+import threading
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
-from fastapi.testclient import TestClient
-from sqlalchemy import func, select
+from sqlalchemy import func, insert, select
 
 from backend.crm.tables import ALL_TABLES, organizations
-from backend.db import make_engine
-from backend.main import create_app
+from backend.db import get_conn, make_engine
 from backend.settings import ROOT
+from backend.tests.helpers import local_client
 
 
 def run_cli(db: Path, command: str, answer: str) -> subprocess.CompletedProcess:
@@ -95,3 +96,35 @@ def test_both_work_with_the_app_running(app, db, client):
     result = run_cli(db, "clear", "yes\n")
     assert result.returncode == 0, result.stderr
     assert client.get("/api/organizations").json() == []
+
+
+def test_seed_waits_for_a_save_the_app_is_making(app, db):
+    """Plan risk 10: the command waits its turn instead of failing with "database is locked"."""
+    saving = get_conn(SimpleNamespace(app=app, method="POST"))
+    conn = next(saving)
+    conn.execute(insert(organizations).values(name="Saved just before"))
+    threading.Timer(1.0, lambda: next(saving, None)).start()  # the save finishes a second in
+    result = run_cli(db, "seed", "yes\n")
+    assert result.returncode == 0, result.stderr
+    assert counts(db)["organizations"] == 12
+
+
+def test_the_app_saves_while_seed_is_running(app, db):
+    """And the other way round: an edit made during a seed waits for it instead of
+    failing. Edits read before they write, which is where "database is locked" came
+    from. Once the seed has replaced everything, the record is gone: a 404, not a 500."""
+    with local_client(app, raise_server_exceptions=False) as client:
+        own = client.get("/api/organizations").json()[0]["id"]
+        seed = subprocess.Popen(
+            [sys.executable, "-m", "backend.cli", "seed"],
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+            cwd=ROOT, env={**os.environ, "ACCOUNTABLE_DB": str(db)},
+        )
+        seed.stdin.write("yes\n")
+        seed.stdin.close()
+        statuses = []
+        while seed.poll() is None:
+            statuses.append(client.patch(f"/api/organizations/{own}", json={"industry": f"Edit {len(statuses)}"}).status_code)
+        assert seed.wait(60) == 0, seed.stderr.read()
+    assert 500 not in statuses
+    assert set(statuses) == {200, 404}, "the edits ran before, during and after the seed"

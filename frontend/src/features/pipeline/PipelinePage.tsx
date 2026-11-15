@@ -4,6 +4,7 @@ import {
   KeyboardSensor,
   PointerSensor,
   pointerWithin,
+  useDroppable,
   useSensor,
   useSensors,
   type CollisionDetection,
@@ -12,7 +13,7 @@ import {
   type DragStartEvent,
 } from "@dnd-kit/core";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { errorMessage } from "../../lib/api";
 import { money } from "../../lib/format";
 import { usePageTitle } from "../../lib/usePageTitle";
@@ -21,7 +22,7 @@ import { useToast } from "../../ui/Toasts";
 import { dealKeys, moveDeal, useDeals, type DealRow } from "../deals/api";
 import { useNewDeal } from "../deals/NewDealProvider";
 import { OPEN_STAGES, stage as stageOf, STAGES, type StageKey } from "../deals/stages";
-import { applyMove, openTotals, toColumns, totals } from "./board";
+import { applyMove, dropIndex, openTotals, toColumns, totals } from "./board";
 import { DealCard, DragCard } from "./DealCard";
 import { describePlace, findCard, INSTRUCTIONS, laneCoordinates, placeCard, say, type Lanes, type Place } from "./keyboard";
 import { Lane } from "./Lane";
@@ -62,13 +63,35 @@ function lanesOf(deals: DealRow[], previous?: Lanes): Lanes {
   ) as Lanes;
 }
 
-// The mouse places a card by what it's over; the keyboard places it by lane and place.
-const collisions: CollisionDetection = (args) => {
-  if (!args.pointerCoordinates) return [];
-  const within = pointerWithin(args);
-  const cards = within.filter((c) => typeof c.id === "number");
-  return cards.length ? cards : within;
-};
+// The board as a whole is a drop area too, so that a pointer over nothing is off the
+// board, and letting go there puts the card back.
+const BOARD = "board";
+
+// The mouse is over a card, else a lane, else the board (the gaps between lanes). The
+// keyboard places a card by lane and place. The pointer's position is kept too, since
+// where in a lane a card lands depends on its height (dropIndex).
+type Point = { x: number; y: number };
+
+function collisionsFor(pointer: { current: Point | null }): CollisionDetection {
+  return (args) => {
+    pointer.current = args.pointerCoordinates;
+    if (!args.pointerCoordinates) return [];
+    const within = pointerWithin(args);
+    const cards = within.filter((c) => typeof c.id === "number");
+    if (cards.length) return cards;
+    const lanes = within.filter((c) => c.id !== BOARD);
+    return lanes.length ? lanes : within;
+  };
+}
+
+function BoardArea({ children }: { children: ReactNode }) {
+  const { setNodeRef } = useDroppable({ id: BOARD });
+  return (
+    <div ref={setNodeRef} className={styles.board} data-testid="board">
+      {children}
+    </div>
+  );
+}
 
 // Stable objects: new ones on each render would make every card on the board re-render.
 const POINTER_OPTIONS = { activationConstraint: { distance: 6 } };
@@ -101,6 +124,7 @@ function Board({ deals }: { deals: DealRow[] }) {
   const openNewDeal = useNewDeal();
   const [preview, setPreview] = useState<Lanes | null>(null);
   const [activeId, setActiveId] = useState<number | null>(null);
+  const [offBoard, setOffBoard] = useState(false);
   const [message, setMessage] = useState("");
   const previewRef = useRef<Lanes | null>(null);
   const keyboardDrag = useRef(false);
@@ -112,6 +136,8 @@ function Board({ deals }: { deals: DealRow[] }) {
   const settling = useRef<{ id: number; place: Place } | null>(null);
   const activeRef = useRef<number | null>(null);
   const laneNodes = useRef(new Map<StageKey, HTMLElement>());
+  const pointer = useRef<Point | null>(null);
+  const collisions = useMemo(() => collisionsFor(pointer), []);
 
   const byId = useMemo(() => new Map(deals.map((d) => [d.id, d])), [deals]);
   const byIdRef = useRef(byId);
@@ -190,24 +216,40 @@ function Board({ deals }: { deals: DealRow[] }) {
   // Runs on every pointer move, not only when the card under the pointer changes,
   // so "above or below" follows where the pointer is now.
   function onDragMove({ active, over }: DragMoveEvent) {
-    if (keyboardDrag.current || !over || !previewRef.current) return;
+    if (keyboardDrag.current || !previewRef.current) return;
+    // Off the board, letting go puts the card back, so the board shows it back in its
+    // own place, with no lane tinted.
+    setOffBoard(!over);
+    if (!over) {
+      if (previewRef.current !== saved) show(saved);
+      return;
+    }
+    // Between lanes, the card stays where it was last shown.
+    if (over.id === BOARD || !pointer.current) return;
     const id = Number(active.id);
     const current = previewRef.current;
-    let place: Place;
-    if (typeof over.id === "string") {
-      const stage = over.id.replace("lane:", "") as StageKey;
-      place = { stage, index: current[stage].filter((x) => x !== id).length };
-    } else {
-      if (over.id === id) return;
-      const at = findCard(current, Number(over.id))!;
-      const without = current[at.stage].filter((x) => x !== id);
-      const translated = active.rect.current.translated;
-      const below = translated ? translated.top + translated.height / 2 > over.rect.top + over.rect.height / 2 : false;
-      place = { stage: at.stage, index: without.indexOf(Number(over.id)) + (below ? 1 : 0) };
-    }
+    // The lane the pointer is over, or the lane of the card it's over. Where in the lane
+    // follows the pointer's height, so a card let go between two cards or on the heading
+    // lands there, not at the end of the lane (PIPE-4).
+    const stage = typeof over.id === "string" ? (over.id.replace("lane:", "") as StageKey) : findCard(current, Number(over.id))?.stage;
+    if (!stage) return;
+    const place: Place = { stage, index: indexInLane(stage, id, pointer.current.y) };
     const now = findCard(current, id);
     if (now && now.stage === place.stage && now.index === place.index) return;
     show(placeCard(current, id, place));
+  }
+
+  /** Where the dragged card lands at height `y` in a lane, from the other cards as the board shows them. */
+  function indexInLane(stage: StageKey, id: number, y: number): number {
+    const list = laneNodes.current.get(stage)?.querySelector("ul");
+    if (!list) return 0;
+    const middles = [...list.querySelectorAll<HTMLElement>(":scope > li[data-card-id]")]
+      .filter((li) => Number(li.dataset.cardId) !== id)
+      .map((li) => {
+        const rect = li.getBoundingClientRect();
+        return rect.top + rect.height / 2;
+      });
+    return dropIndex(middles, y, list.getBoundingClientRect().top);
   }
 
   function finish(dropped: boolean) {
@@ -217,6 +259,7 @@ function Board({ deals }: { deals: DealRow[] }) {
     const from = findCard(saved, id);
     const name = nameOf(id);
     setActiveId(null);
+    setOffBoard(false);
     activeRef.current = null;
     draggedAt.current = Date.now();
     const moved = dropped && place && from && (place.stage !== from.stage || place.index !== from.index);
@@ -252,7 +295,7 @@ function Board({ deals }: { deals: DealRow[] }) {
   const wasDragged = useCallback(() => Date.now() - draggedAt.current < 300, []);
 
   const active = activeId !== null ? byId.get(activeId) : undefined;
-  const overStage = active && preview ? findCard(preview, active.id)?.stage : undefined;
+  const overStage = active && preview && !offBoard ? findCard(preview, active.id)?.stage : undefined;
 
   return (
     <>
@@ -287,11 +330,13 @@ function Board({ deals }: { deals: DealRow[] }) {
         collisionDetection={collisions}
         onDragStart={onDragStart}
         onDragMove={onDragMove}
-        onDragEnd={({ active: a }: DragEndEvent) => a && finish(true)}
+        // A mouse drop off the board puts the card back. A keyboard drop is never "over"
+        // anything, since the keyboard places the card by lane and place.
+        onDragEnd={({ over }: DragEndEvent) => finish(keyboardDrag.current || over !== null)}
         onDragCancel={() => finish(false)}
         accessibility={ACCESSIBILITY}
       >
-        <div className={styles.board} data-testid="board">
+        <BoardArea>
           {STAGES.map((s) => (
             <Lane
               key={s.key}
@@ -309,7 +354,7 @@ function Board({ deals }: { deals: DealRow[] }) {
               })}
             </Lane>
           ))}
-        </div>
+        </BoardArea>
         <DragOverlay dropAnimation={reducedMotion() ? null : undefined}>{active ? <DragCard deal={active} /> : null}</DragOverlay>
       </DndContext>
 

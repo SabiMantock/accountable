@@ -1,6 +1,6 @@
 import { CalendarDays } from "lucide-react";
 import { Popover } from "radix-ui";
-import { useState } from "react";
+import { useState, type Ref } from "react";
 import { DayPicker } from "react-day-picker";
 import "react-day-picker/style.css";
 import { formatDate, formatLongDate, isoDay, parseDay } from "../lib/format";
@@ -16,13 +16,15 @@ type Props = {
   /** Optional dates get a Clear button. */
   optional?: boolean;
   placeholder?: string;
+  /** React Hook Form's ref, so an error can put focus here (UI-5). */
+  buttonRef?: Ref<HTMLButtonElement>;
 };
 
 /**
  * A button that shows the date as 14 Nov 2026 and opens a calendar. Chrome's own
  * date input would show 11/14/2026 on a US computer, which UI-2 rules out.
  */
-export function DateField({ control, labelId, value, onChange, optional, placeholder = "Choose a date" }: Props) {
+export function DateField({ control, labelId, value, onChange, optional, placeholder = "Choose a date", buttonRef }: Props) {
   const [open, setOpen] = useState(false);
   const valueId = `${control.id}-value`;
   const selected = value ? parseDay(value) : undefined;
@@ -30,7 +32,7 @@ export function DateField({ control, labelId, value, onChange, optional, placeho
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger asChild>
-        <button type="button" className={[inputClass, styles.trigger].join(" ")} {...control} aria-labelledby={`${labelId} ${valueId}`}>
+        <button ref={buttonRef} type="button" className={[inputClass, styles.trigger].join(" ")} {...control} aria-labelledby={`${labelId} ${valueId}`}>
           <span id={valueId} className={value ? undefined : styles.placeholder}>
             {value ? formatDate(value) : placeholder}
           </span>

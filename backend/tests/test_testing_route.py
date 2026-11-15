@@ -1,7 +1,6 @@
-from fastapi.testclient import TestClient
-
 from backend.db import make_engine
 from backend.main import create_app, create_tables
+from backend.tests.helpers import local_client
 
 
 def empty_app(path, test_mode):
@@ -12,7 +11,7 @@ def empty_app(path, test_mode):
 
 
 def test_reset_works_in_test_mode(tmp_path):
-    with TestClient(empty_app(tmp_path / "t.db", True)) as client:
+    with local_client(empty_app(tmp_path / "t.db", True)) as client:
         assert client.post("/api/test/reset", json={"data": "sample"}).status_code == 204
         assert len(client.get("/api/organizations").json()) == 12
         client.post("/api/organizations", json={"name": "Extra"})
@@ -26,5 +25,5 @@ def test_reset_works_in_test_mode(tmp_path):
 
 
 def test_reset_is_a_404_otherwise(tmp_path):
-    with TestClient(empty_app(tmp_path / "t.db", False)) as client:
+    with local_client(empty_app(tmp_path / "t.db", False)) as client:
         assert client.post("/api/test/reset", json={"data": "empty"}).status_code == 404

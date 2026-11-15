@@ -2,7 +2,7 @@
 // backend's rules and messages, so an error reads the same wherever it's found.
 import type { FieldValues, Path, UseFormSetError } from "react-hook-form";
 import { errorMessage, FieldErrorsError } from "./api";
-import { parseMoney } from "./format";
+import { looksLikeDollars, money, MONEY_MAX, parseMoney } from "./format";
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s.]+$/;
 const WEBSITE = /^https?:\/\/[^\s/.]+(\.[^\s/.]+)+(\/\S*)?$/i;
@@ -29,6 +29,7 @@ export const check = {
   value: (text: string) => {
     if (!text.trim()) return "Enter a value";
     if (parseMoney(text) !== null) return true;
+    if (looksLikeDollars(text)) return `Enter a value of ${money(MONEY_MAX)} or less`;
     return /^\s*\$?\s*-/.test(text) ? "Enter a value of $0 or more" : "Enter a whole number of dollars";
   },
   probability: (text: string) => {
@@ -50,21 +51,24 @@ export function changedOnly<T extends Record<string, unknown>>(values: T, dirty:
 
 /**
  * Puts the backend's 422 messages under their fields, focusing the first one
- * in form order. Anything it can't place is returned as a general message.
+ * in form order. `rename` maps a backend field to the form's own, where they
+ * differ. Anything it can't place is returned as a general message.
  */
 export function showServerErrors<T extends FieldValues>(
   error: unknown,
   setError: UseFormSetError<T>,
   fieldsInOrder: readonly Path<T>[],
+  rename: Record<string, Path<T>> = {},
 ): string | null {
   if (!(error instanceof FieldErrorsError)) return errorMessage(error);
+  const errors = Object.fromEntries(Object.entries(error.errors).map(([key, message]) => [rename[key] ?? key, message]));
   let focused = false;
   for (const field of fieldsInOrder) {
-    const message = error.errors[field];
+    const message = errors[field];
     if (!message) continue;
     setError(field, { type: "server", message }, { shouldFocus: !focused });
     focused = true;
   }
-  const unplaced = Object.entries(error.errors).filter(([key]) => !fieldsInOrder.includes(key as Path<T>));
+  const unplaced = Object.entries(errors).filter(([key]) => !fieldsInOrder.includes(key as Path<T>));
   return unplaced.length ? unplaced.map(([, message]) => message).join(" ") : null;
 }

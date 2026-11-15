@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import cases from "../../../../backend/tests/move_cases.json";
 import type { DealRow } from "../deals/api";
 import type { StageKey } from "../deals/stages";
-import { applyMove, openTotals, toColumns, totals } from "./board";
+import { applyMove, dropIndex, openTotals, toColumns, totals } from "./board";
 
 function deal(id: number, name: string, stage: StageKey, position: number, extra: Partial<DealRow> = {}): DealRow {
   return {
@@ -55,6 +55,36 @@ describe("applyMove", () => {
     const after = applyMove(deals, 1, "won", 0);
     expect(deals).toEqual(before);
     expect(after).not.toBe(deals);
+  });
+});
+
+describe("dropIndex: where a card let go in a lane lands (PIPE-4)", () => {
+  // Three cards 100 pixels tall with 8-pixel gaps, in a list whose top is at 200.
+  const top = 200;
+  const middles = [252, 360, 468];
+
+  it("over a card: above it in its top half, below it in its bottom half", () => {
+    expect(dropIndex(middles, 330, top)).toBe(1);
+    expect(dropIndex(middles, 390, top)).toBe(2);
+  });
+
+  it("in the gap between two cards: between them", () => {
+    expect(dropIndex(middles, 306, top)).toBe(1);
+    expect(dropIndex(middles, 414, top)).toBe(2);
+  });
+
+  it("on the lane's heading: at the top", () => {
+    expect(dropIndex(middles, 150, top)).toBe(0);
+  });
+
+  it("on the heading of a lane scrolled down: above the first card in view", () => {
+    // Scrolled by 120 pixels: the first card is out of view above the list.
+    expect(dropIndex([132, 240, 348], 150, top)).toBe(1);
+  });
+
+  it("past the last card, and in an empty lane: at the end", () => {
+    expect(dropIndex(middles, 560, top)).toBe(3);
+    expect(dropIndex([], 300, top)).toBe(0);
   });
 });
 

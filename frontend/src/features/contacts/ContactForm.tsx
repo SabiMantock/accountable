@@ -107,7 +107,7 @@ function ContactForm({ contact, organizationId, onCancel, onSaved }: Omit<Props,
               control={control}
               name="organization_id"
               render={({ field }) => (
-                <Combobox control={p} labelId={labelId} noun="organizations" options={orgOptions} value={field.value} onChange={field.onChange} />
+                <Combobox control={p} labelId={labelId} noun="organizations" options={orgOptions} value={field.value} onChange={field.onChange} inputRef={field.ref} />
               )}
             />
           )}

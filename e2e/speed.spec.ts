@@ -71,7 +71,8 @@ test("dropping a card updates the figures at once (PERF-3)", async ({ page, requ
   // Timed inside the page, from the click to the new figure on screen.
   await page.evaluate((target) => {
     const el = document.querySelector("main header")!;
-    const t = ((window as unknown as { timing: Record<string, number> }).timing = {});
+    const t: Record<string, number> = {};
+    (window as unknown as { timing: Record<string, number> }).timing = t;
     document.addEventListener("click", () => (t.click = performance.now()), { capture: true, once: true });
     new MutationObserver(() => {
       if (el.textContent!.includes(target)) t.done ??= performance.now();

@@ -28,6 +28,15 @@ def test_organization_link(client, make):
     assert response.status_code == 422
     assert response.json()["errors"] == {"organization_id": "Choose an organization from the list"}
 
+    # An id too big for the database is a missing record too, where it used to be a 500.
+    for too_big in (10**20, -(10**20)):
+        for response in (
+            client.post("/api/contacts", json={"name": "X", "organization_id": too_big}),
+            client.patch(f"/api/contacts/{contact['id']}", json={"organization_id": too_big}),
+        ):
+            assert response.status_code == 422, too_big
+            assert response.json()["errors"] == {"organization_id": "Choose an organization from the list"}
+
     cleared = client.patch(f"/api/contacts/{contact['id']}", json={"organization_id": None}).json()
     assert cleared["organization"] is None
 

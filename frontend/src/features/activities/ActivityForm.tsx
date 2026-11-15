@@ -1,11 +1,11 @@
 import { format, parseISO } from "date-fns";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { changedOnly, check, showServerErrors } from "../../lib/forms";
 import { Button } from "../../ui/Button";
 import { DateField } from "../../ui/DateField";
 import { DateTimeField } from "../../ui/DateTimeField";
-import { Field, inputClass } from "../../ui/Field";
+import { errorClass, Field, inputClass } from "../../ui/Field";
 import { FormError } from "../../ui/FormError";
 import { ACTIVITY_TYPES, useCreateActivity, useUpdateActivity, type Activity, type ActivityType } from "./api";
 import styles from "./ActivityForm.module.css";
@@ -65,15 +65,23 @@ export function ActivityForm({ target, activity, onDone, onCancel }: Props) {
       }
       onDone?.();
     } catch (error) {
-      const message = showServerErrors(error, setError, ["type", "description", "follow_up_date"]);
+      // The backend's occurred_at is When's time here.
+      const message = showServerErrors(error, setError, ["type", "description", "time", "follow_up_date"], { occurred_at: "time" });
       setFormError(message);
     }
   });
+  const typeErrorId = useId();
 
   return (
     <form className={styles.form} onSubmit={submit} noValidate aria-label={activity ? "Edit activity" : "Log activity"}>
       <FormError message={formError} />
-      <fieldset className={styles.types}>
+      {/* A radio group, so an error can mark the choices as a whole as invalid. */}
+      <fieldset
+        className={styles.types}
+        role="radiogroup"
+        aria-invalid={errors.type ? true : undefined}
+        aria-describedby={errors.type ? typeErrorId : undefined}
+      >
         <legend className="sr-only">Type</legend>
         {ACTIVITY_TYPES.map((t) => (
           <label key={t.key} className={styles.type}>
@@ -82,6 +90,11 @@ export function ActivityForm({ target, activity, onDone, onCancel }: Props) {
           </label>
         ))}
       </fieldset>
+      {errors.type ? (
+        <p className={errorClass} id={typeErrorId}>
+          {errors.type.message}
+        </p>
+      ) : null}
       <Field label="Description" required error={errors.description?.message}>
         {(p) => (
           <textarea
@@ -113,7 +126,7 @@ export function ActivityForm({ target, activity, onDone, onCancel }: Props) {
               control={control}
               name="follow_up_date"
               render={({ field }) => (
-                <DateField control={p} labelId={labelId} value={field.value} onChange={field.onChange} optional placeholder="No follow-up" />
+                <DateField control={p} labelId={labelId} value={field.value} onChange={field.onChange} buttonRef={field.ref} optional placeholder="No follow-up" />
               )}
             />
           )}

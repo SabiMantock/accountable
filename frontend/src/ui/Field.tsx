@@ -46,4 +46,5 @@ export function Field({ label, required, error, hint, children }: Props) {
 }
 
 export const inputClass = styles.input;
+export const errorClass = styles.error;
 export const fieldRowClass = styles.row;

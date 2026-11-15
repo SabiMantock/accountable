@@ -17,14 +17,21 @@ export function moneyShort(amount: number): string {
   return money(amount);
 }
 
+/** The largest value a deal can have: the largest whole number a browser holds exactly. The backend has the same limit. */
+export const MONEY_MAX = Number.MAX_SAFE_INTEGER;
+
+/** True when the text is written as whole dollars, such as 48000, 48,000 or $48,000, whatever its size. */
+export function looksLikeDollars(text: string): boolean {
+  return /^\d[\d,]*$/.test(text.trim().replace(/^\$\s*/, ""));
+}
+
 /**
  * Reads what the user typed in a money field: 48000, 48,000 and $48,000 all give 48000.
- * Anything that isn't a whole number of dollars, 0 or more, gives null.
+ * Anything that isn't a whole number of dollars from 0 to MONEY_MAX gives null.
  */
 export function parseMoney(text: string): number | null {
-  const cleaned = text.trim().replace(/^\$\s*/, "");
-  if (!/^\d[\d,]*$/.test(cleaned)) return null;
-  const value = Number(cleaned.replaceAll(",", ""));
+  if (!looksLikeDollars(text)) return null;
+  const value = Number(text.trim().replace(/^\$\s*/, "").replaceAll(",", ""));
   return Number.isSafeInteger(value) ? value : null;
 }
 

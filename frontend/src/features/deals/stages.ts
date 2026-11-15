@@ -46,6 +46,21 @@ export function expectedRevenue(deals: { value: number; probability: number }[])
   return deals.reduce((total, d) => total + (d.value * d.probability) / 100, 0);
 }
 
+/**
+ * What a deal edit sends: the fields the user changed. After a change of stage, the
+ * probability and close date go too, as the form shows them (STAGE-3). A value set
+ * back to the saved one doesn't count as changed, and left out, it would be replaced
+ * by the new stage's default (STAGE-2).
+ */
+export function dealEdit<T extends { stage: StageKey; probability: number; close_date: string | null }>(
+  form: T,
+  changed: Partial<T>,
+  saved: { stage: StageKey },
+): Partial<T> {
+  if (form.stage === saved.stage) return changed;
+  return { ...changed, probability: form.probability, close_date: form.close_date };
+}
+
 /** What the deal form fills in when a stage is chosen (STAGE-3). */
 export function stageAutofill(key: StageKey, today: string = todayIso()): { probability: number; close_date?: string } {
   const fill: { probability: number; close_date?: string } = { probability: stage(key).probability };

@@ -1,7 +1,10 @@
+import re
+
 from sqlalchemy import func, insert, select
 
 from backend.crm.tables import activities, contact_events, contacts, deals, stage_changes
 from backend.db import utc_now
+from backend.tests.helpers import snapshot, world
 
 
 def count(app, table, **where) -> int:
@@ -107,3 +110,24 @@ def test_missing_records_are_404(client):
         assert client.get(path).status_code == 404
     assert client.delete("/api/contacts/999").status_code == 404
     assert client.delete("/api/deals/999").status_code == 404
+
+
+def test_an_id_no_record_can_have_is_404_on_every_route(app, client, make):
+    """Such as /deals/99999999999999999999, too big for the database: the record doesn't
+    exist (UI-7), where it used to be a 500."""
+    world(make)
+    before = snapshot(app)
+    routes = [
+        (method.upper(), path)
+        for path, operations in app.openapi()["paths"].items()
+        if "{" in path
+        for method in operations
+    ]
+    assert len(routes) == 17
+    for bad_id in ("99999999999999999999", "-99999999999999999999", "0", "abc"):
+        for method, path in routes:
+            filled = re.sub(r"\{\w+\}", bad_id, path)
+            body = {"stage": "won", "index": 0} if method == "POST" else {} if method == "PATCH" else None
+            response = client.request(method, filled, json=body)
+            assert response.status_code == 404, f"{method} {filled}: {response.status_code}"
+    assert snapshot(app) == before

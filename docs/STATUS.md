@@ -79,12 +79,132 @@ The data lives in `data/accountable.db`, created and filled with sample data the
   - Left as they are: the follow-up checkbox is 20 pixels, the app's size everywhere, against the mockup's 18. Lost's dot in the card menu has the slate ring the lane heading uses, since Sea Mist alone barely shows on white. Lane text uses `--ink-muted-on-lane`, as before. Figures and times differ a little because the sample data isn't the mockup's hand-written data, and the greeting follows the time of day.
   - `npm test` failed once during the work: the startup test runs the app on ports 8200 and 5373, which the comparison copy of the app was using. With that copy stopped, all three suites passed.
 
+## Review against `docs/REVIEW.md`, 15 Nov 2026
+
+The branch reviewed against `main`: bugs, security, and a match with `spec.md` and `plan.md`. `npm test` passed before the review (67 Vitest, 184 pytest, 95 Playwright). Found:
+
+1. **Important. The deal edit form could save a different close date or probability from the one it showed.** After a change of stage, a field set back to the deal's saved value wasn't sent, since the form sends only changed fields and React Hook Form counts a field set back to its starting value as unchanged. The backend then applied the new stage's default. Reproduced in Chrome: a Negotiation deal closing 10 Nov, edited to Won with 10 Nov picked again, saved as 15 Nov (today). The same happened to a hand-set probability typed back in, and to a close date cleared after choosing Won. Breaks STAGE-2 and STAGE-3. Plan risk 9 assumed the result would be "right either way".
+2. **Bug. A card dragged off the board and let go still moved** to the last lane it passed over, because the drop ignored whether the pointer was over a lane. A pass over Won could make a contact a customer, which doesn't undo. Found by reading the code.
+3. **Bug. Two writes that overlapped failed with "database is locked" (a 500) instead of waiting.** Each request's transaction started deferred, and every write route reads before it writes, so SQLite's busy timeout (plan risk 10) didn't apply. Proven with the app's own engine. Unlikely for one person, since each write holds the database for milliseconds.
+4. **Security. The backend didn't check the `Host` header**, so a web page using DNS rebinding could read and change every record. A request sent with `Host: attacker.example:8000` got all 36 contacts. Cross-site form posts were already refused (FastAPI only reads JSON bodies sent as `application/json`), and Vite checks `Host` itself.
+5. **Nit.** `skipRefresh` in `frontend/src/lib/queryClient.ts` was declared as mutation metadata but never set or read.
+6. **Nit.** The "Differences from the spec and plan" list below didn't mention the Testing section added to `AGENTS.md` or `scripts/test.mjs` replacing the plan's `&&` chain.
+7. **Nit (UI-5).** A server error on the Organization or Main contact picker, or a date field, couldn't take focus, because those fields didn't pass React Hook Form's `ref` on. When it was the first error, focus went nowhere.
+
+Found while testing the fixes:
+
+8. **Bug. A save was committed after its reply was sent**, since FastAPI runs a `yield` dependency's cleanup after the response by default. The frontend refetches as soon as a save answers, so that refetch could read the data from before the save. Proven with a test that looks at the database as the reply goes out: the new record wasn't there yet. It surfaced as an end-to-end flake: after the test reset loaded the large data set, the speed test read the previous data's deals and then opened one that no longer existed.
+
+### Fixed, 15 Nov 2026
+
+Each fix has a test that failed before it and passes after it.
+
+1. `dealEdit` in `frontend/src/features/deals/stages.ts`: after a change of stage, an edit sends the probability and close date the form shows, along with the fields that changed. Vitest covers it, and so does `deals.spec.ts` ("set back to the saved ones"), which repeats the Chrome case and fails without the fix.
+2. The board is a drop area of its own (`BoardArea` in `PipelinePage.tsx`). Let go off the board, the card goes back and nothing is saved; let go between lanes, it stays where it was last shown. A keyboard drop is unchanged. `pipeline.spec.ts` ("every way a mouse drag can end") drags a Proposal card over Won and lets go over the page heading.
+3. `get_conn` starts a request that can change data with `BEGIN IMMEDIATE`, so it waits for a write already under way, up to the 5-second busy timeout. GET requests still start a plain `BEGIN` and never wait. `test_transactions.py` covers both.
+4. The backend answers only `127.0.0.1` and `localhost` (`TrustedHostMiddleware` in `backend/main.py`), and any other `Host` gets a 400. `test_meta.py` covers it, and the pytest clients now call the app as `127.0.0.1` (`local_client` in `backend/tests/helpers.py`).
+5. `skipRefresh` removed.
+6. Both added to the list below.
+7. `Combobox` and `DateField` take React Hook Form's `ref`, and every form passes it. `deals.spec.ts` deletes the chosen organization while the form is open, saves, and checks that focus lands on the picker.
+8. Every route takes its connection through `Conn` in `backend/db.py`, which is `get_conn` with `scope="function"`, so a save is committed before its reply. `test_transactions.py` covers it.
+
+`npm test` after the fixes: 70 Vitest, 188 pytest and 98 Playwright tests, all passing.
+
+Two earlier full runs with the same code failed in the end-to-end suite, each in a different way. In one, an edit dialog in `deals.spec.ts` ("edit sends only what changed") closed by itself before Save was clicked. In the other, Chrome stalled for minutes on a click in the stage control test and on a page load in the dialogs-and-menus accessibility test. Each test passes on its own, and the edit test passed 15 times in a row. I ruled out a closing dialog's late focus return, since Radix keeps a modal dialog open when focus leaves it. I found no cause in the app, so these failures are unexplained, not fixed. If either comes back, run it with `--trace on` to see what happened. (Explained later: the Mac was asleep during both runs. See the second review below.)
+
+Restart `npm run dev` to pick up the backend changes. A running backend keeps the old code until it restarts.
+
+### Tests widened to each finding's kind, 15 Nov 2026
+
+Each finding now has tests for every place it could happen, not only the one where it was found. I checked that each new test fails when the fix it guards is taken out, then put the fix back.
+
+- **Every route that changes data** is listed once in `WRITES` (`backend/tests/helpers.py`), and `test_every_write_is_listed` fails if a new route is missing from it. For every route on that list:
+  - The change is in the database when the reply goes out (finding 8). Without `scope="function"`, all 13 fail.
+  - A body another site can send without a CORS preflight (text/plain, form data, or no type) is refused, and nothing changes (finding 4).
+  - Every route refuses a foreign `Host`, the test reset route included, and no route approves another site's CORS preflight. `test_security.py` covers these. Taking out the host check, letting FastAPI read non-JSON bodies, and allowing CORS for everyone each make it fail.
+- **Saves at the same time** (finding 3), in `test_transactions.py` and `test_cli.py`:
+  - 12 moves into one column at once all land, and the positions run 0 to 11.
+  - 25 saves of every kind at once all succeed.
+  - `npm run seed` waits for a save in progress.
+  - Edits made while a seed runs wait for it, instead of failing with a 500.
+  - Without `BEGIN IMMEDIATE`, these fail. The seed test runs the edit route because it reads before it writes; a create didn't catch the bug.
+  - `test_every_route_that_uses_the_database_commits_before_replying` also checks that every route that changes data has a transaction.
+- **What an edit form shows is what's saved** (finding 1), in every edit form (`e2e/edits.spec.ts`). Each case changes some values and sets some back, then saves and opens the form again. For deals:
+  - a stage chosen and then put back;
+  - Lost with the filled-in close date cleared;
+  - a hand-set probability kept when only the name changes (STAGE-4);
+  - Won back to an open stage keeping its close date (STAGE-5);
+  - an organization filled in from the contact and then set back to None.
+
+  The organization, contact and activity forms each get one such case. With the deal fix taken out, the Lost case fails.
+- **Every way a mouse drag can end** (finding 2), in `pipeline.spec.ts`. A drop off the board, Escape, and a drop on the card itself each leave the board as it was and send no move. A drop in the gap between two lanes lands where the board showed the card. Without the board as a drop area, the gap case fails.
+- **A server error lands on its field** (nit 7), for every field the backend can refuse, in every form: 21 fields across the organization, contact, deal and activity forms (`e2e/form-errors.spec.ts`). The message shows under the field, the field is described by it for screen readers, and the field takes focus. An error with no field of its own shows at the top of the form. Vitest covers `showServerErrors`.
+- **Dead code and unused imports** (nit 5):
+  - A Vitest test type-checks the frontend and the end-to-end tests with `tsc` (`frontend/src/typecheck.test.ts`). Before this, nothing in `npm test` checked types, so it also catches the unused imports, variables and parameters `tsconfig.json` rules out. The end-to-end tests have their own `e2e/tsconfig.json` for it.
+  - `test_code_and_docs.py` fails on an unused import in any backend module, using Python's own `ast`.
+- **Docs drift** (nit 6): `test_code_and_docs.py` runs the plan's traceability check, so every spec ID has a row in `plan.md`.
+- **The servers as they run**: `e2e/hosts.spec.ts` checks that Vite refuses a foreign `Host` for pages and for the API behind its proxy, and so does the backend.
+
+Bugs the wider tests found, all fixed:
+
+- **The activity form lost a server error on its type.** The message was set but never shown. It now shows under the Type choices, which are described by it, and the first one takes focus.
+- **A server error on an activity's time showed only at the top of the form.** It now shows under When and focuses the time. `showServerErrors` can now map a backend field to a form field of another name.
+- **Unused imports:** `create_app` in `backend/tests/test_cli.py` and `createDeal` in `e2e/dashboard.spec.ts`. In `e2e/speed.spec.ts`, a value was typed as `{}` where it held timings.
+
+Not done: adding `ruff` as a dev dependency, a linter for the whole backend, was blocked by a permission check, so the dependencies are unchanged. The `ast` check covers unused imports only.
+
+`npm test` afterwards: 78 Vitest, 238 pytest and 133 Playwright tests, all passing, up from 70, 188 and 98.
+
+## Second review against `docs/REVIEW.md`, 15 Nov 2026
+
+The branch reviewed again, with the fixes and tests above in it. The eight earlier findings are all fixed and tested. Found:
+
+1. **Important. Off the board, the pipeline showed the card landing where it wouldn't land.** It came in with the fix for finding 2: letting go off the board puts the card back, but while the pointer was off the board, the last lane it passed over kept the card's gap and stayed tinted. The spec says "a gap opens where it will land. The lane under it is tinted". Reproduced in Chrome: a Proposal card dragged over Won and then up to the page heading left Qualified tinted with a gap open, and Escape put the card back in Proposal. The cause: `onDragMove` in `PipelinePage.tsx` did nothing when the pointer was over nothing, so the board kept showing the last lane. The "let go off the board" test only looked at the board after letting go.
+2. **Nit.** A server error on an activity's type showed under the Type choices and described them, but didn't mark them invalid (`aria-invalid`), as every other field with an error is.
+3. **Nit. The end-to-end failures listed above as unexplained were the Mac going to sleep.** The review's first `npm test` run failed one test, which hung for 2.9 minutes. The Mac's power log (`pmset -g log`) shows it asleep on battery from about 14:00 to 14:12, in the middle of that run. pytest counted 9.9 seconds of its own time but took 562 seconds on the clock. The two earlier failed runs match too: the Mac woke at 13:16 just before the first one reported, and slept through part of the second, a 14-minute run, waking at 13:28 and 13:33. Run again with the Mac kept awake (`caffeinate -i`), every suite passed.
+
+### Fixed, 15 Nov 2026 (second review)
+
+1. While the pointer is off the board, the board shows the card back in its own place, and no lane is tinted (`onDragMove` and `offBoard` in `PipelinePage.tsx`). Between lanes it still stays where it was last shown. In `pipeline.spec.ts`, "let go off the board" now checks the board while the pointer is over the page heading, and a new test drags off the board and back onto Won, then lets go and checks the move is saved. Both failed before the fix.
+2. The Type choices are a radio group (`role="radiogroup"` on their fieldset), so a server error marks them invalid as a whole. `form-errors.spec.ts` now checks that every one of the 21 fields is marked invalid and described by its message, type included. Before, it skipped both checks for the type. Only the type failed before the fix.
+3. `scripts/test.mjs` keeps a Mac awake with `caffeinate -i` until the run ends. Checked by hand: during a run, `pmset -g assertions` shows caffeinate "asserting on behalf of" the `npm test` process, and it stops when the run ends. A closed lid still sleeps.
+
+`npm test` afterwards: 78 Vitest, 238 pytest and 134 Playwright tests, all passing.
+
+## Third review against `docs/REVIEW.md`, 15 Nov 2026
+
+The branch reviewed again, uncommitted changes included, with style nits left out. `npm test` passed before the review (78 Vitest, 238 pytest, 134 Playwright). At the time, the fixes from the first two reviews and their tests weren't committed. Found:
+
+1. **Important. A card let go between two cards, or on a lane's heading, went to the bottom of the lane.** PIPE-4 says a card stays where it was dropped. The cause: when the pointer wasn't over a card, `onDragMove` in `PipelinePage.tsx` put the card at the end of the lane, whatever the pointer's height. That happened in the 8-pixel gap between two cards, on the heading and in the lane's padding. Reproduced in Chrome:
+   - A Proposal card held between Won's 2nd and 3rd cards showed there. A 1-pixel move inside the same gap sent it to the bottom, and it was saved 14th of 14.
+   - Let go on Won's heading, a card was saved 14th of 14 too.
+
+   The drag tests always let go over a card or the middle of a lane, so they missed it.
+2. **Bug, not blocking.** A record address with an id too big for SQLite, such as `/deals/99999999999999999999`, showed "Something went wrong on the server (500)" instead of "This deal doesn't exist" (UI-7). The backend answers 500 to any id or deal value above 2^63 − 1, the most SQLite holds. The forms can't send one, since `parseMoney` caps values.
+3. **Nit (security).** `.mcp.json` runs `@playwright/mcp@latest`, so each new release runs without anyone looking at it first. It's development tooling, not the app.
+
+### Fixed, 15 Nov 2026 (third review)
+
+1. Where a card lands in a lane now follows the pointer's height: after every other card whose middle is above the pointer (`dropIndex` in `board.ts`, used by `onDragMove` in `PipelinePage.tsx`). In a gap, the card lands between the two cards. On the heading, it lands at the top, or above the first card in view when the lane is scrolled down. Over a card, it now goes by the pointer, as the gaps do, where before it went by the middle of the dragged card. Vitest covers `dropIndex`. Three new tests in `pipeline.spec.ts` let go in the gap between two of Won's cards, on Won's heading, and on the heading of Won scrolled down by three cards. The first two failed before the fix. The third fails when the "first card in view" part is taken out. The mouse-drag tests in `pipeline.spec.ts` passed 5 runs in a row, and the scrolled-lane test 3.
+2. The cause, confirmed: SQLite's driver raises `OverflowError: Python int too large to convert to SQLite INTEGER`, and nothing caught it. Now nothing that size reaches the database:
+   - Every route's id is a `RecordId` (`backend/fields.py`): a whole number from 1 to `MAX_INTEGER` (`backend/db.py`), the largest the database holds. `validation_errors` in `backend/main.py` answers an id outside that, or one that isn't a number, with a 404. So `/deals/99999999999999999999` shows "This deal doesn't exist" (UI-7). A 404 also replaces the 422 that `/api/organizations/abc` used to get.
+   - A linked organization, contact or deal with an id outside that range is a record that doesn't exist (`could_be_an_id`), with the same message as a missing one, such as "Choose an organization from the list".
+   - A deal's value is at most $9,007,199,254,740,991, the largest whole number a browser holds exactly. The form and the backend share the limit and say "Enter a value of $9,007,199,254,740,991 or less". The form used to refuse such values as "Enter a whole number of dollars".
+
+   Tests that failed before the fix: `test_an_id_no_record_can_have_is_404_on_every_route` (all 17 routes with an id, each with an id too big, too small, 0 and `abc`), the too-big cases in `test_deals.py`, `test_contacts.py` and `test_activities.py`, the value cases in `forms.test.ts`, and `/deals/99999999999999999999` in `errors.spec.ts`.
+3. `.mcp.json` runs `@playwright/mcp@0.0.85`, the version this computer was already using. `test_every_tool_the_coding_agent_runs_names_its_version` in `test_code_and_docs.py` fails on `@latest` or any other npx package without an exact version.
+
+`npm test` afterwards: 83 Vitest, 242 pytest and 137 Playwright tests, all passing.
+
 ## Differences from the spec and plan, for review
 
 - `--ink-muted-on-lane` (`#4A6670`), a token the spec's color table doesn't have, for muted text on the lane grey.
 - Short optional text fields have a 200-character limit and websites 2,000; the spec gives no limit.
+- A deal's value is at most $9,007,199,254,740,991, the largest whole number a browser holds exactly (third review, finding 2); the spec gives no limit.
 - `httpx2` replaces `httpx` in the dev dependencies, and `e2e/serve-backend.mjs` replaces `e2e/global-setup.ts` (both explained under phase 1).
 - Playwright traces are off by default (see phase 10). `npx playwright test --trace on` records them when needed.
+- `AGENTS.md` has a Testing section, although the plan says `AGENTS.md` doesn't change during the build. `npm test` runs `scripts/test.mjs`, which runs all three suites even when one fails, where the plan chained them with `&&`. Both came from the "`npm test` runs every suite" work, and the spec's "fails if any of them fails" still holds. On a Mac, `scripts/test.mjs` also keeps the computer awake while it runs (second review, nit 3).
+- The backend answers only requests addressed to `127.0.0.1` or `localhost` (review finding 4). Deploying to Render later will need its own host name added.
 - `npm install` prints a warning that `fsevents` has install scripts not covered by `allowScripts`. It's harmless: an optional macOS file-watching package that the app doesn't need.
 
 ## Next

@@ -15,6 +15,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 from backend.db import make_engine  # noqa: E402
 from backend.main import create_app, create_tables  # noqa: E402
+from backend.tests.helpers import local_client  # noqa: E402
 
 
 @pytest.fixture
@@ -33,7 +34,7 @@ def app(db_path: Path):
 
 @pytest.fixture
 def client(app):
-    with TestClient(app) as c:
+    with local_client(app) as c:
         yield c
 
 

@@ -1,6 +1,7 @@
+import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { createContact, createDeal, findByName, get, type Row } from "./api";
-import { card, drag, lane, laneNames, laneRegion } from "./board";
+import { card, drag, hover, lane, laneNames, laneRegion, lift, tintedLanes, watchMoves } from "./board";
 import { day, money, todayIso } from "./helpers";
 
 const STAGES = ["New", "Qualified", "Proposal", "Negotiation", "Won", "Lost"];
@@ -66,6 +67,166 @@ test("drag to the middle of another column: stage and probability change, and th
 
   await page.reload();
   expect(await laneNames(page, "Negotiation")).toEqual([before[0], "Library system", ...before.slice(1)]);
+});
+
+test.describe("every way a mouse drag can end", () => {
+  /** After a reload, so a move sent at the drop would have been seen. */
+  async function expectNothingSaved(page: Page, moves: string[], lanes: Record<string, string[]>) {
+    await page.reload();
+    for (const [stage, names] of Object.entries(lanes)) expect(await laneNames(page, stage)).toEqual(names);
+    expect(moves).toEqual([]);
+  }
+
+  test("let go off the board: the card goes back, and nothing is saved", async ({ page }) => {
+    await page.goto("/pipeline");
+    const moves = watchMoves(page);
+    const proposal = await laneNames(page, "Proposal");
+    const won = await laneNames(page, "Won");
+    await lift(page, card(page, proposal[0]));
+    await hover(page, card(page, won[0]));
+    // While it's over Won, the board shows it there, and Won is tinted...
+    await expect.poll(() => laneNames(page, "Won")).toContain(proposal[0]);
+    expect(await tintedLanes(page)).toEqual(["Won"]);
+    // ...but off the board, over the page heading, it shows back in its own place with
+    // no lane tinted, since that's where letting go puts it.
+    await hover(page, page.getByRole("heading", { level: 1, name: "Pipeline" }));
+    await expect.poll(() => laneNames(page, "Proposal")).toEqual(proposal);
+    expect(await laneNames(page, "Won")).toEqual(won);
+    expect(await tintedLanes(page)).toEqual([]);
+    await page.mouse.up();
+    await expect.poll(() => laneNames(page, "Proposal")).toEqual(proposal);
+    await expectNothingSaved(page, moves, { Proposal: proposal, Won: won });
+  });
+
+  test("off the board and back on: the card lands where the board shows it", async ({ page, request }) => {
+    await page.goto("/pipeline");
+    const proposal = await laneNames(page, "Proposal");
+    const won = await laneNames(page, "Won");
+    await lift(page, card(page, proposal[0]));
+    await hover(page, page.getByRole("heading", { level: 1, name: "Pipeline" }));
+    await expect.poll(() => tintedLanes(page)).toEqual([]);
+    await hover(page, card(page, won[0]));
+    await expect.poll(() => laneNames(page, "Won")).toContain(proposal[0]);
+    expect(await tintedLanes(page)).toEqual(["Won"]);
+    const shown = await laneNames(page, "Won");
+    await page.mouse.up();
+    await expect.poll(async () => (await findByName(request, "deals", proposal[0])).stage).toBe("won");
+    await page.reload();
+    expect(await laneNames(page, "Won")).toEqual(shown);
+  });
+
+  test("Escape: the card goes back, and nothing is saved", async ({ page }) => {
+    await page.goto("/pipeline");
+    const moves = watchMoves(page);
+    const proposal = await laneNames(page, "Proposal");
+    const won = await laneNames(page, "Won");
+    await lift(page, card(page, proposal[0]));
+    await hover(page, card(page, won[0]));
+    await expect.poll(() => laneNames(page, "Won")).toContain(proposal[0]);
+    await page.keyboard.press("Escape");
+    await page.mouse.up();
+    await expect.poll(() => laneNames(page, "Proposal")).toEqual(proposal);
+    await expectNothingSaved(page, moves, { Proposal: proposal, Won: won });
+  });
+
+  test("let go on itself: nothing is saved", async ({ page }) => {
+    await page.goto("/pipeline");
+    const moves = watchMoves(page);
+    const proposal = await laneNames(page, "Proposal");
+    await lift(page, card(page, proposal[1]));
+    await page.mouse.up();
+    await expectNothingSaved(page, moves, { Proposal: proposal });
+  });
+
+  test("let go in the gap between lanes: the card lands where the board showed it", async ({ page, request }) => {
+    await page.goto("/pipeline");
+    const moves = watchMoves(page);
+    const proposal = await laneNames(page, "Proposal");
+    const negotiation = await laneNames(page, "Negotiation");
+    await lift(page, card(page, proposal[0]));
+    await hover(page, card(page, negotiation[1]));
+    await expect.poll(() => laneNames(page, "Negotiation")).toContain(proposal[0]);
+    // Into the 12 pixels between Negotiation and Won, level with where it is.
+    const left = (await laneRegion(page, "Negotiation").boundingBox())!;
+    const right = (await laneRegion(page, "Won").boundingBox())!;
+    const y = (await card(page, negotiation[1]).boundingBox())!.y + 10;
+    expect(right.x - (left.x + left.width)).toBeGreaterThan(4);
+    await page.mouse.move((left.x + left.width + right.x) / 2, y, { steps: 6 });
+    const shown = await laneNames(page, "Negotiation");
+    await page.mouse.up();
+    await expect.poll(() => moves.length).toBe(1);
+    await expect.poll(async () => (await findByName(request, "deals", proposal[0])).stage).toBe("negotiation");
+    await page.reload();
+    expect(await laneNames(page, "Negotiation")).toEqual(shown);
+  });
+
+  test("let go in the gap between two cards: the card lands between them", async ({ page, request }) => {
+    await page.goto("/pipeline");
+    const proposal = await laneNames(page, "Proposal");
+    const won = await laneNames(page, "Won");
+    const upper = (await card(page, won[1]).boundingBox())!;
+    const lower = (await card(page, won[2]).boundingBox())!;
+    await lift(page, card(page, proposal[0]));
+    // Into the 8 pixels between Won's 2nd and 3rd cards, then a pixel further, still in the gap.
+    const x = upper.x + upper.width / 2;
+    const y = (upper.y + upper.height + lower.y) / 2;
+    await page.mouse.move(x, y, { steps: 12 });
+    await page.mouse.move(x, y + 1, { steps: 1 });
+    const expected = [won[0], won[1], proposal[0], ...won.slice(2)];
+    await expect.poll(() => laneNames(page, "Won")).toEqual(expected);
+    await page.mouse.up();
+    await expect.poll(async () => {
+      const saved = await findByName(request, "deals", proposal[0]);
+      return [saved.stage, saved.position];
+    }).toEqual(["won", 2]);
+    await page.reload();
+    expect(await laneNames(page, "Won")).toEqual(expected);
+  });
+
+  test("let go on a lane's heading: the card lands at the top of the lane", async ({ page, request }) => {
+    await page.goto("/pipeline");
+    const proposal = await laneNames(page, "Proposal");
+    const won = await laneNames(page, "Won");
+    await lift(page, card(page, proposal[0]));
+    await hover(page, laneRegion(page, "Won").getByRole("heading", { name: "Won" }));
+    const expected = [proposal[0], ...won];
+    await expect.poll(() => laneNames(page, "Won")).toEqual(expected);
+    expect(await tintedLanes(page)).toEqual(["Won"]);
+    await page.mouse.up();
+    await expect.poll(async () => {
+      const saved = await findByName(request, "deals", proposal[0]);
+      return [saved.stage, saved.position];
+    }).toEqual(["won", 0]);
+    await page.reload();
+    expect(await laneNames(page, "Won")).toEqual(expected);
+  });
+
+  test("let go on the heading of a lane scrolled down: the card lands above the first card in view", async ({ page, request }) => {
+    await page.goto("/pipeline");
+    const proposal = await laneNames(page, "Proposal");
+    const won = await laneNames(page, "Won");
+    // Scroll Won so that its first three cards are out of view.
+    const hidden = await lane(page, "Won").evaluate((list) => {
+      const cards = [...list.querySelectorAll<HTMLElement>(":scope > li")];
+      list.scrollTop = cards[3].offsetTop - cards[0].offsetTop;
+      const top = list.getBoundingClientRect().top;
+      return cards.filter((li) => li.getBoundingClientRect().bottom <= top).length;
+    });
+    expect(hidden).toBe(3);
+    await lift(page, card(page, proposal[0]));
+    await hover(page, laneRegion(page, "Won").getByRole("heading", { name: "Won" }));
+    const expected = [...won.slice(0, 3), proposal[0], ...won.slice(3)];
+    await expect.poll(() => laneNames(page, "Won")).toEqual(expected);
+    // The gap where it will land is in view. (During a drag the card's own text is hidden,
+    // so it's found by its id.)
+    const moving = await findByName(request, "deals", proposal[0]);
+    await expect(page.locator(`li[data-card-id="${moving.id}"]`)).toBeInViewport();
+    await page.mouse.up();
+    await expect.poll(async () => {
+      const saved = await findByName(request, "deals", proposal[0]);
+      return [saved.stage, saved.position];
+    }).toEqual(["won", 3]);
+  });
 });
 
 test("drag within a column changes the card's place", async ({ page, request }) => {

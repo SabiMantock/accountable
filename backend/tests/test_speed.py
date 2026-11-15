@@ -4,13 +4,13 @@ import time
 from datetime import date
 
 import pytest
-from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
 from backend.crm.tables import activities, deals
 from backend.db import make_engine
 from backend.main import create_app, create_tables
 from backend.sample_data import load_large
+from backend.tests.helpers import local_client
 
 LIMIT_SECONDS = 0.2
 
@@ -31,7 +31,7 @@ def large(tmp_path_factory):
             .group_by(deals.c.contact_id).order_by(func.count().desc()).limit(1)
         ).scalar_one()
     engine.dispose()
-    with TestClient(create_app(db_path=path)) as client:
+    with local_client(create_app(db_path=path)) as client:
         yield client, busiest_deal, busiest_contact
 
 

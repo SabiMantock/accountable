@@ -44,6 +44,17 @@ export function applyMove(deals: DealRow[], id: number, stage: StageKey, index: 
   return deals.map((d) => updated.get(d.id) ?? d);
 }
 
+/**
+ * Where a card let go at height `y` lands in a lane (PIPE-4): after every other card
+ * whose middle is above it, whether the pointer is over a card, between two cards or
+ * past the last one. `top` is the top of the lane's list as shown, so a card let go
+ * on the lane's heading lands above the first card in view.
+ */
+export function dropIndex(middles: number[], y: number, top: number): number {
+  const at = Math.max(y, top);
+  return middles.filter((middle) => middle < at).length;
+}
+
 export type Totals = { count: number; value: number; expected: number };
 
 export function totals(deals: DealRow[]): Totals {

@@ -1,6 +1,6 @@
 import { useCombobox } from "downshift";
 import { ChevronDown } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type Ref } from "react";
 import { inputClass, type ControlProps } from "./Field";
 import styles from "./Combobox.module.css";
 
@@ -15,12 +15,14 @@ type Props = {
   options: ComboOption[];
   value: number | null;
   onChange: (id: number | null) => void;
+  /** React Hook Form's ref, so an error can put focus here (UI-5). */
+  inputRef?: Ref<HTMLInputElement>;
 };
 
 const NONE: Item = { id: null, label: "None" };
 
 /** A searchable picker with a "None" option (Downshift's combobox; Radix has none). */
-export function Combobox({ control, labelId, noun, options, value, onChange }: Props) {
+export function Combobox({ control, labelId, noun, options, value, onChange, inputRef }: Props) {
   const [query, setQuery] = useState("");
   const all = useMemo<Item[]>(() => [NONE, ...options], [options]);
   const selected = all.find((item) => item.id === value) ?? NONE;
@@ -54,6 +56,7 @@ export function Combobox({ control, labelId, noun, options, value, onChange }: P
           className={[inputClass, styles.input].join(" ")}
           placeholder="None"
           {...getInputProps({
+            ref: inputRef,
             "aria-invalid": control["aria-invalid"],
             "aria-describedby": control["aria-describedby"],
           })}

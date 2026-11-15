@@ -12,6 +12,35 @@ export async function laneNames(page: Page, stage: string): Promise<string[]> {
   return lane(page, stage).locator(":scope > li > a").allTextContents();
 }
 
+/** The lanes tinted as the one a dragged card is over, by their headings. */
+export function tintedLanes(page: Page): Promise<string[]> {
+  return page.locator("section[class*=highlighted] h2").allTextContents();
+}
+
+/** Every move the page sends to the server, from now on. */
+export function watchMoves(page: Page): string[] {
+  const moves: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() === "POST" && request.url().includes("/move")) moves.push(request.url());
+  });
+  return moves;
+}
+
+/** Picks a card up with the mouse, past the 6-pixel start distance, and holds it. */
+export async function lift(page: Page, source: Locator) {
+  await source.scrollIntoViewIfNeeded();
+  const from = (await source.boundingBox())!;
+  await page.mouse.move(from.x + from.width / 2, from.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(from.x + from.width / 2, from.y + 40, { steps: 5 });
+}
+
+/** Moves the held card's pointer to the middle of something. */
+export async function hover(page: Page, target: Locator) {
+  const to = (await target.boundingBox())!;
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 12 });
+}
+
 /** Drags a card with the mouse to just above or below another card, or into a lane. */
 export async function drag(page: Page, source: Locator, target: Locator, where: "above" | "below" | "into" = "into") {
   await source.scrollIntoViewIfNeeded();

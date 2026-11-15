@@ -2,10 +2,9 @@ import json
 from pathlib import Path
 
 import pytest
-from fastapi.testclient import TestClient
 
 from backend.crm import stages
-from backend.tests.helpers import changes_of, positions
+from backend.tests.helpers import changes_of, local_client, positions
 
 
 def move(client, deal, stage, index):
@@ -85,7 +84,7 @@ def test_a_failed_move_leaves_everything_as_it_was(app, client, board, monkeypat
 
     # Fails after the stage, the stage change and both columns have been written.
     monkeypatch.setattr(stages, "make_customer_if_won", broken)
-    with TestClient(app, raise_server_exceptions=False) as failing:
+    with local_client(app, raise_server_exceptions=False) as failing:
         assert move(failing, board["P1"], "negotiation", 1).status_code == 500
 
     assert client.get("/api/deals").json() == before

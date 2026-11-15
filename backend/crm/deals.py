@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel, PlainValidator
 from pydantic_core import PydanticCustomError
 from sqlalchemy import Connection, delete, func, select
@@ -11,8 +11,8 @@ from backend.crm import contacts as people
 from backend.crm import organizations as orgs
 from backend.crm import stages
 from backend.crm.tables import STAGE_KEYS, activities, contacts, deals, organizations
-from backend.db import get_conn
-from backend.fields import FieldErrors, Money, Name, OptionalDate, OptionalId, Probability, one_of
+from backend.db import Conn
+from backend.fields import FieldErrors, Money, Name, OptionalDate, OptionalId, Probability, RecordId, one_of
 
 router = APIRouter(prefix="/deals")
 
@@ -108,12 +108,12 @@ def list_all(conn: Connection) -> list[dict]:
 
 
 @router.get("")
-def list_deals(conn: Connection = Depends(get_conn)) -> list[dict]:
+def list_deals(conn: Conn) -> list[dict]:
     return list_all(conn)
 
 
 @router.post("", status_code=201)
-def create_deal(body: DealCreate, conn: Connection = Depends(get_conn)) -> dict:
+def create_deal(body: DealCreate, conn: Conn) -> dict:
     changes = body.model_dump(exclude_unset=True)
     check_links(conn, changes)
     new_id = stages.save_deal(conn, changes)
@@ -121,12 +121,12 @@ def create_deal(body: DealCreate, conn: Connection = Depends(get_conn)) -> dict:
 
 
 @router.get("/{deal_id}")
-def read_deal(deal_id: int, conn: Connection = Depends(get_conn)) -> dict:
+def read_deal(deal_id: RecordId, conn: Conn) -> dict:
     return get_one(conn, deal_id)
 
 
 @router.patch("/{deal_id}")
-def patch_deal(deal_id: int, body: DealPatch, conn: Connection = Depends(get_conn)) -> dict:
+def patch_deal(deal_id: RecordId, body: DealPatch, conn: Conn) -> dict:
     """A change of stage here applies STAGE-2 and puts the card at the top of its new column."""
     current(conn, deal_id)
     changes = body.model_dump(exclude_unset=True)
@@ -141,7 +141,7 @@ class MoveRequest(BaseModel):
 
 
 @router.post("/{deal_id}/move")
-def move_deal(deal_id: int, body: MoveRequest, conn: Connection = Depends(get_conn)) -> dict:
+def move_deal(deal_id: RecordId, body: MoveRequest, conn: Conn) -> dict:
     """Moves a card on the board: `index` is its place in the target column, 0 at the top."""
     current(conn, deal_id)
     stages.save_deal(conn, {"stage": body.stage}, deal_id=deal_id, index=body.index)
@@ -149,7 +149,7 @@ def move_deal(deal_id: int, body: MoveRequest, conn: Connection = Depends(get_co
 
 
 @router.get("/{deal_id}/delete-impact")
-def deal_delete_impact(deal_id: int, conn: Connection = Depends(get_conn)) -> dict:
+def deal_delete_impact(deal_id: RecordId, conn: Conn) -> dict:
     current(conn, deal_id)
     count = conn.execute(
         select(func.count()).select_from(activities).where(activities.c.deal_id == deal_id)
@@ -158,7 +158,7 @@ def deal_delete_impact(deal_id: int, conn: Connection = Depends(get_conn)) -> di
 
 
 @router.delete("/{deal_id}", status_code=204)
-def delete_deal(deal_id: int, conn: Connection = Depends(get_conn)) -> Response:
+def delete_deal(deal_id: RecordId, conn: Conn) -> Response:
     """Its activities and stage changes go with it. Its main contact stays a customer."""
     before = current(conn, deal_id)
     conn.execute(delete(deals).where(deals.c.id == deal_id))
