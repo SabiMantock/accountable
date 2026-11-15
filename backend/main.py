@@ -46,10 +46,20 @@ def route_field_errors(_request: Request, exc: FieldErrors) -> JSONResponse:
     return field_errors_response(exc.errors)
 
 
-def prepare_database(engine, path: Path) -> None:
+def create_tables(engine, path: Path) -> None:
     """Creates the folder, the file and the tables if they're missing."""
     path.parent.mkdir(parents=True, exist_ok=True)
     metadata.create_all(engine)
+
+
+def prepare_database(engine, path: Path) -> None:
+    """A new file gets the sample data (RUN-3). A file that exists, even an empty one
+    left by `npm run clear`, is left as it is."""
+    is_new = not path.exists()
+    create_tables(engine, path)
+    if is_new:
+        with engine.begin() as conn:
+            sample_data.load_sample(conn, date.today())
 
 
 class ResetRequest(BaseModel):

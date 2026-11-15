@@ -20,6 +20,8 @@
 
 - **Build, phase 3 (deal rules and timelines):** `save_deal` in `backend/crm/stages.py` applies STAGE-2 to STAGE-7 for create, edit and `/move` alike; `/move` places a card at an index, clamped, renumbering both columns in one transaction; the deal and contact timelines, newest first, with "Became a customer" above the stage change that caused it.
 
+- **Build, phase 4 (dashboard data, sample data, commands):** `GET /api/dashboard` with every DASH figure, using the plan's definitions for upcoming follow-ups, the funnel and the chart months; `backend/sample_data.py` with the spec's exact counts from a fixed seed, dated from today (checked for six different "todays", including the 1st of a month and 1 Jan); a new database file is seeded on startup and an existing one is left alone; `npm run seed` and `npm run clear` ask for `yes` and work while the app is running; the test-only reset route. On the large set every endpoint answers in about 5 ms.
+
 ## Next
 
-- **Build:** phase 4 of `docs/plan.md`, dashboard data, sample data and commands.
+- **Build:** phase 5 of `docs/plan.md`, frontend foundations.

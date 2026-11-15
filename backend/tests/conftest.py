@@ -13,7 +13,8 @@ os.environ.pop("ACCOUNTABLE_TEST_MODE", None)
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
-from backend.main import create_app  # noqa: E402
+from backend.db import make_engine  # noqa: E402
+from backend.main import create_app, create_tables  # noqa: E402
 
 
 @pytest.fixture
@@ -23,6 +24,10 @@ def db_path(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def app(db_path: Path):
+    """An app on an empty database. The file exists before startup, so it isn't seeded."""
+    engine = make_engine(db_path)
+    create_tables(engine, db_path)
+    engine.dispose()
     return create_app(db_path=db_path)
 
 
