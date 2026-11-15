@@ -49,10 +49,11 @@ export function useUpdateOrganization(id: number) {
   });
 }
 
-export function useDeleteOrganization(id: number) {
+/** Deletes by id. On a record's own page, pass its id so its cached data is dropped, not refetched. */
+export function useDeleteOrganization(pageId?: number) {
   return useMutation({
-    mutationFn: () => api<void>(`/organizations/${id}`, "DELETE"),
-    meta: { deleted: organizationKeys.one(id) },
+    mutationFn: (id: number) => api<void>(`/organizations/${id}`, "DELETE"),
+    meta: pageId ? { deleted: organizationKeys.one(pageId) } : undefined,
   });
 }
 

@@ -58,3 +58,16 @@ test("an unknown address says the page doesn't exist", async ({ page, checkPage 
   await expect(page.getByRole("link", { name: "Go to the dashboard" })).toBeVisible();
   await checkPage();
 });
+
+test('"New deal" in the top bar opens the form, and the new deal is announced', async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("banner").getByRole("button", { name: "New deal" }).click();
+  const dialog = page.getByRole("dialog", { name: "New deal" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByLabel("Name")).toBeVisible();
+  await dialog.getByLabel("Name").fill("From the top bar");
+  await dialog.getByLabel("Value").fill("5000");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "From the top bar added" })).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
+});

@@ -8,7 +8,8 @@ export type ComboOption = { id: number; label: string; hint?: string };
 type Item = { id: number | null; label: string; hint?: string };
 
 type Props = {
-  control: ControlProps & { labelId: string };
+  control: ControlProps;
+  labelId: string;
   /** What the options are, for the toggle button's name: "organizations". */
   noun: string;
   options: ComboOption[];
@@ -19,7 +20,7 @@ type Props = {
 const NONE: Item = { id: null, label: "None" };
 
 /** A searchable picker with a "None" option (Downshift's combobox; Radix has none). */
-export function Combobox({ control, noun, options, value, onChange }: Props) {
+export function Combobox({ control, labelId, noun, options, value, onChange }: Props) {
   const [query, setQuery] = useState("");
   const all = useMemo<Item[]>(() => [NONE, ...options], [options]);
   const selected = all.find((item) => item.id === value) ?? NONE;
@@ -29,10 +30,10 @@ export function Combobox({ control, noun, options, value, onChange }: Props) {
     return all.filter((item) => item.id !== null && item.label.toLowerCase().includes(needle));
   }, [all, query]);
 
-  const { isOpen, getMenuProps, getInputProps, getItemProps, getToggleButtonProps, highlightedIndex } = useCombobox<Item>({
+  const { isOpen, closeMenu, getMenuProps, getInputProps, getItemProps, getToggleButtonProps, highlightedIndex } = useCombobox<Item>({
     items,
     inputId: control.id,
-    labelId: control.labelId,
+    labelId,
     selectedItem: selected,
     itemToString: (item) => (item && item.id !== null ? item.label : ""),
     itemToKey: (item) => item?.id ?? "none",
@@ -46,7 +47,8 @@ export function Combobox({ control, noun, options, value, onChange }: Props) {
   });
 
   return (
-    <div className={styles.combobox}>
+    // While the list is open, Escape closes the list, not the dialog around it (see Dialog.tsx).
+    <div className={styles.combobox} data-combobox-open={isOpen || undefined}>
       <div className={styles.inputWrap}>
         <input
           className={[inputClass, styles.input].join(" ")}
@@ -59,7 +61,12 @@ export function Combobox({ control, noun, options, value, onChange }: Props) {
         <button
           type="button"
           className={styles.toggle}
-          {...getToggleButtonProps({ "aria-label": `Show ${noun}` })}
+          {...getToggleButtonProps({
+            "aria-label": `Show ${noun}`,
+            onKeyDown: (event) => {
+              if (event.key === "Escape" && isOpen) closeMenu();
+            },
+          })}
         >
           <ChevronDown aria-hidden="true" />
         </button>

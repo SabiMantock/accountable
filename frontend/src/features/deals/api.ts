@@ -68,8 +68,11 @@ export function moveDeal(id: number, stage: StageKey, index: number) {
   return api<Deal>(`/deals/${id}/move`, "POST", { stage, index });
 }
 
-export function useDeleteDeal(id: number) {
-  return useMutation({ mutationFn: () => api<void>(`/deals/${id}`, "DELETE"), meta: { deleted: dealKeys.one(id) } });
+export function useDeleteDeal(pageId?: number) {
+  return useMutation({
+    mutationFn: (id: number) => api<void>(`/deals/${id}`, "DELETE"),
+    meta: pageId ? { deleted: dealKeys.one(pageId) } : undefined,
+  });
 }
 
 export function dealDeleteImpact(id: number) {

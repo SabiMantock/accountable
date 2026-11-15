@@ -1,0 +1,8 @@
+.error {
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  border-radius: var(--r-control);
+  background: var(--raspberry-tint);
+  color: var(--ink);
+  font-weight: 500;
+}

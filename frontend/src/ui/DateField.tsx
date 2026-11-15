@@ -9,7 +9,8 @@ import { inputClass, type ControlProps } from "./Field";
 import styles from "./DateField.module.css";
 
 type Props = {
-  control: ControlProps & { labelId: string };
+  control: ControlProps;
+  labelId: string;
   value: string | null;
   onChange: (value: string | null) => void;
   /** Optional dates get a Clear button. */
@@ -21,16 +22,15 @@ type Props = {
  * A button that shows the date as 14 Nov 2026 and opens a calendar. Chrome's own
  * date input would show 11/14/2026 on a US computer, which UI-2 rules out.
  */
-export function DateField({ control, value, onChange, optional, placeholder = "Choose a date" }: Props) {
+export function DateField({ control, labelId, value, onChange, optional, placeholder = "Choose a date" }: Props) {
   const [open, setOpen] = useState(false);
-  const { labelId, ...aria } = control;
   const valueId = `${control.id}-value`;
   const selected = value ? parseDay(value) : undefined;
 
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger asChild>
-        <button type="button" className={[inputClass, styles.trigger].join(" ")} {...aria} aria-labelledby={`${labelId} ${valueId}`}>
+        <button type="button" className={[inputClass, styles.trigger].join(" ")} {...control} aria-labelledby={`${labelId} ${valueId}`}>
           <span id={valueId} className={value ? undefined : styles.placeholder}>
             {value ? formatDate(value) : placeholder}
           </span>

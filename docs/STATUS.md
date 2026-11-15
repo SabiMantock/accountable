@@ -24,6 +24,8 @@
 
 - **Build, phase 5 (frontend foundations):** tokens and global styles, bundled fonts and the favicon; the frame (skip link, top bar with the five sections and "New deal"); every route with its page title, as stubs; `lib/api.ts` turning failures into "server down", "not found" and field errors; a query client that refreshes every cached query after any successful change; the logic and its Vitest tests (`format`, `deleteMessages`, `table`, `stages`, `followUps`, `api`); the `ui/` components; and the e2e tests for the frame and the server-down message, with axe passing on every page.
 
+- **Build, phase 6 (tables and forms):** `DataTable` on TanStack Table 9 (search, sortable headings with `aria-sort`, empty values last both ways, 25 rows a page, the paging line, empty and no-results states, Edit and Delete named for their record); the Organizations, Contacts (status filter in `?status=`, counts following the search) and Deals tables; the three forms in 520-pixel dialogs with the backend's rules and messages, focus on the first error and 422s mapped onto fields; the deal form's stage autofill, live expected revenue and contact picker; deletes with the counted message; "added" toasts with a link. Bugs the tests caught and fixed: a `labelId` prop leaking onto inputs; edits sending nothing, because React Hook Form only tracks `dirtyFields` when render reads it; and Escape in an open picker closing the whole form.
+
 ## Next
 
-- **Build:** phase 6 of `docs/plan.md`, tables and forms.
+- **Build:** phase 7 of `docs/plan.md`, record pages and timelines.

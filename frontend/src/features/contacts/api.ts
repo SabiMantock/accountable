@@ -63,8 +63,11 @@ export function useUpdateContact(id: number) {
   return useMutation({ mutationFn: (input: ContactInput) => api<Contact>(`/contacts/${id}`, "PATCH", input) });
 }
 
-export function useDeleteContact(id: number) {
-  return useMutation({ mutationFn: () => api<void>(`/contacts/${id}`, "DELETE"), meta: { deleted: contactKeys.one(id) } });
+export function useDeleteContact(pageId?: number) {
+  return useMutation({
+    mutationFn: (id: number) => api<void>(`/contacts/${id}`, "DELETE"),
+    meta: pageId ? { deleted: contactKeys.one(pageId) } : undefined,
+  });
 }
 
 export function contactDeleteImpact(id: number) {

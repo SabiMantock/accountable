@@ -23,5 +23,5 @@ test("a 502 from the Vite proxy shows it too, and Try again recovers", async ({ 
   await page.unroute("**/api/organizations");
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByRole("alert")).toHaveCount(0);
-  await expect(page.getByText("12 organizations")).toBeVisible();
+  await expect(page.getByText("1–12 of 12")).toBeVisible();
 });

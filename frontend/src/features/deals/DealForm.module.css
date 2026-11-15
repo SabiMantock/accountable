@@ -1,0 +1,23 @@
+.percent { position: relative; }
+.percent input { padding-right: 32px; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.percent span {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.expected {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 10px 14px;
+  border-radius: var(--r-control);
+  background: var(--page);
+}
+.expected span { color: var(--ink-muted); font-weight: 500; }
+.expected strong { font-size: 16px; font-weight: 600; }

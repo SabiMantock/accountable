@@ -56,6 +56,8 @@ export const test = base.extend<Fixtures>({
 
   checkPage: async ({ page }, use) => {
     await use(async (label?: string) => {
+      // Let any opening animation finish, so contrast is measured on the final colors.
+      await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => null))));
       const results = await new AxeBuilder({ page })
         .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
         .disableRules(DISABLED_AXE_RULES)

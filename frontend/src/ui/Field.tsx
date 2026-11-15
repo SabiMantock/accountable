@@ -13,8 +13,8 @@ type Props = {
   required?: boolean;
   error?: string;
   hint?: ReactNode;
-  /** Renders the control with the id and aria attributes it needs. */
-  children: (control: ControlProps & { labelId: string }) => ReactNode;
+  /** Renders the control with the id and aria attributes it needs, and the label's id. */
+  children: (control: ControlProps, labelId: string) => ReactNode;
 };
 
 /** A label above its field, "Required" where it applies, and the error under it (UI-5). */
@@ -30,7 +30,7 @@ export function Field({ label, required, error, hint, children }: Props) {
         {label}
         {required ? <span className={styles.required}>Required</span> : null}
       </label>
-      {children({ id, labelId, "aria-invalid": Boolean(error), "aria-describedby": describedBy, "aria-required": required || undefined })}
+      {children({ id, "aria-invalid": Boolean(error), "aria-describedby": describedBy, "aria-required": required || undefined }, labelId)}
       {hint ? (
         <div className={styles.hint} id={hintId}>
           {hint}
