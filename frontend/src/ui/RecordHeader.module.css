@@ -1,0 +1,10 @@
+.header { padding: 24px 28px; border-radius: var(--r-panel); background: var(--panel); }
+.top { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; }
+.title { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-width: 0; }
+.title h1 { overflow-wrap: anywhere; }
+.badges { display: flex; flex-wrap: wrap; gap: 8px; }
+.actions { display: flex; flex: none; gap: 8px; }
+.facts { display: flex; flex-wrap: wrap; gap: 14px 40px; margin-top: 20px; }
+.fact dt { color: var(--ink-muted); font-size: 13px; font-weight: 500; }
+.fact dd { margin-top: 2px; font-weight: 500; }
+.notSet { color: var(--ink-muted); font-style: italic; font-weight: 400; }

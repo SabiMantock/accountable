@@ -1,0 +1,2 @@
+.row { display: flex; gap: 8px; }
+.date { flex: 1; min-width: 0; }

@@ -12,14 +12,15 @@ type Options<T> = {
 
 /** Asks before deleting, with the counted message (DEL-1). Returns `ask` and the dialog to render. */
 export function useDeleteDialog<T>({ message, remove, onDeleted }: Options<T>) {
-  const [record, setRecord] = useState<T | null>(null);
+  // Wrapped, so a record of null (a page deleting itself) still counts as asked for.
+  const [asked, setAsked] = useState<{ record: T } | null>(null);
   const [text, setText] = useState<DeleteMessage | null>(null);
   const [open, setOpen] = useState(false);
   const request = useRef(0);
 
   function ask(target: T) {
     const mine = ++request.current;
-    setRecord(target);
+    setAsked({ record: target });
     setText(null);
     setOpen(true);
     Promise.resolve(message(target)).then(
@@ -34,9 +35,9 @@ export function useDeleteDialog<T>({ message, remove, onDeleted }: Options<T>) {
       onOpenChange={setOpen}
       message={text}
       onConfirm={async () => {
-        if (!record) return;
-        await remove(record);
-        onDeleted?.(record);
+        if (!asked) return;
+        await remove(asked.record);
+        onDeleted?.(asked.record);
       }}
     />
   );

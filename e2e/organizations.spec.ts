@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { createOrganization, get, type Row } from "./api";
+import { createOrganization, findByName, get, type Row } from "./api";
 import { byText, money } from "./helpers";
 
 const table = (page: import("@playwright/test").Page) => page.getByRole("table");
@@ -148,4 +148,48 @@ test.describe("with no data", () => {
     await expect(page.getByRole("button", { name: "New organization" })).toHaveCount(2);
     await checkPage();
   });
+});
+
+test("the organization page: facts, notes, website, Edit and Delete, and its contacts and deals", async ({ page, request, checkPage }) => {
+  const org = await get<Row>(request, `/organizations/${(await findByName(request, "organizations", "Northwind Traders")).id}`);
+  await page.goto(`/organizations/${org.id}`);
+  const header = page.getByRole("region", { name: "Northwind Traders" });
+  await expect(header).toContainText("Retail");
+  await expect(header).toContainText(org.notes as string);
+  const website = header.getByRole("link", { name: /northwind\.example/ });
+  await expect(website).toHaveAttribute("href", "https://northwind.example");
+  await expect(website).toHaveAttribute("target", "_blank");
+  await expect(header.getByRole("button", { name: "Edit" })).toBeVisible();
+  await expect(header.getByRole("button", { name: "Delete" })).toBeVisible();
+
+  const contacts = page.getByRole("region", { name: "Contacts" });
+  for (const c of org.contacts as Row[]) {
+    await expect(contacts.getByRole("link", { name: c.name })).toHaveAttribute("href", `/contacts/${c.id}`);
+  }
+  const deals = page.getByRole("region", { name: "Deals" });
+  const open = (org.deals as Row[]).filter((d) => ["new", "qualified", "proposal", "negotiation"].includes(d.stage));
+  await expect(deals).toContainText(`${open.length} open deals, ${money(open.reduce((a, d) => a + d.value, 0))}`);
+  for (const d of org.deals as Row[]) {
+    await expect(deals.getByRole("link", { name: d.name })).toHaveAttribute("href", `/deals/${d.id}`);
+  }
+  await checkPage();
+});
+
+test('"New contact" and "New deal" on the organization page start with it filled in', async ({ page, request }) => {
+  const org = await findByName(request, "organizations", "Fenwick Tools");
+  await page.goto(`/organizations/${org.id}`);
+  await page.getByRole("button", { name: "New contact" }).click();
+  let dialog = page.getByRole("dialog", { name: "New contact" });
+  await expect(dialog.getByRole("combobox", { name: "Organization" })).toHaveValue("Fenwick Tools");
+  await dialog.getByLabel("Name").fill("Una Fenwick");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("region", { name: "Contacts" }).getByRole("link", { name: "Una Fenwick" })).toBeVisible();
+
+  await page.getByRole("region", { name: "Deals" }).getByRole("button", { name: "New deal" }).click();
+  dialog = page.getByRole("dialog", { name: "New deal" });
+  await expect(dialog.getByRole("combobox", { name: "Organization" })).toHaveValue("Fenwick Tools");
+  await dialog.getByLabel("Name").fill("Fenwick press line");
+  await dialog.getByLabel("Value").fill("7000");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("region", { name: "Deals" }).getByRole("link", { name: "Fenwick press line" })).toBeVisible();
 });

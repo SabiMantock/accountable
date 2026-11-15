@@ -1,6 +1,6 @@
 import { expect, test } from "./fixtures";
 import { findByName, get, type Row } from "./api";
-import { day, money } from "./helpers";
+import { day, money, todayIso } from "./helpers";
 
 const table = (page: import("@playwright/test").Page) => page.getByRole("table");
 
@@ -181,4 +181,43 @@ test.describe("with no data", () => {
     await expect(page.getByText("No deals yet.")).toBeVisible();
     await checkPage();
   });
+});
+
+test("the deal page shows every fact in DEAL-1", async ({ page, request, checkPage }) => {
+  const deal = await findByName(request, "deals", "Depot cameras");
+  await page.goto(`/deals/${deal.id}`);
+  const header = page.getByRole("region", { name: "Depot cameras" });
+  await expect(header).toContainText("Proposal");
+  await expect(header.getByText("Late", { exact: true })).toBeVisible();
+  await expect(header).toContainText(money(deal.value));
+  await expect(header).toContainText(`${deal.probability}%`);
+  await expect(header).toContainText(money((deal.value * deal.probability) / 100));
+  await expect(header).toContainText(day(deal.close_date));
+  await expect(header.getByRole("link", { name: "Halden Freight" })).toHaveAttribute("href", `/organizations/${deal.organization_id}`);
+  await expect(header.getByRole("link", { name: "Tom Becker" })).toHaveAttribute("href", `/contacts/${deal.contact_id}`);
+  await expect(header.getByRole("button", { name: "Edit" })).toBeVisible();
+  await expect(header.getByRole("button", { name: "Delete" })).toBeVisible();
+  await checkPage();
+});
+
+test("the stage control changes stage, probability and close date, logs the move, and tops the new column", async ({ page, request }) => {
+  const deal = await findByName(request, "deals", "Line sensors retrofit");
+  await page.goto(`/deals/${deal.id}`);
+  const stages = page.getByRole("group", { name: "Stage" });
+  await expect(stages.getByRole("button")).toHaveText(["New", "Qualified", "Proposal", "Negotiation", "Won", "Lost"]);
+  await expect(stages.getByRole("button", { name: "Proposal" })).toHaveAttribute("aria-pressed", "true");
+
+  await stages.getByRole("button", { name: "Negotiation" }).click();
+  const header = page.getByRole("region", { name: "Line sensors retrofit" });
+  await expect(stages.getByRole("button", { name: "Negotiation" })).toHaveAttribute("aria-pressed", "true");
+  await expect(header).toContainText("70%");
+  await expect(page.getByRole("region", { name: "Timeline" }).getByRole("listitem").first()).toContainText("Moved from Proposal to Negotiation");
+  let saved = await findByName(request, "deals", "Line sensors retrofit");
+  expect([saved.stage, saved.probability, saved.position]).toEqual(["negotiation", 70, 0]);
+
+  await stages.getByRole("button", { name: "Lost" }).click();
+  await expect(header).toContainText("0%");
+  await expect(header).toContainText(day(new Date()));
+  saved = await findByName(request, "deals", "Line sensors retrofit");
+  expect([saved.stage, saved.close_date, saved.position]).toEqual(["lost", todayIso(), 0]);
 });

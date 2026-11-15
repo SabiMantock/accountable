@@ -1,0 +1,43 @@
+.timeline { display: flex; flex-direction: column; }
+.entry {
+  position: relative;
+  display: grid;
+  grid-template-columns: 32px 1fr auto;
+  gap: 14px;
+  padding: 12px 0 14px;
+}
+.entry + .entry { border-top: 1px solid var(--rule); }
+.icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--page);
+  color: var(--ink-muted);
+}
+.icon svg { width: 16px; height: 16px; }
+.stageIcon { background: var(--sea-green); color: var(--ink); }
+.customerIcon { background: var(--sea-green-tint); color: var(--sea-green-text); }
+.body { min-width: 0; }
+.when { font-size: 13px; color: var(--ink-muted); }
+.description { white-space: pre-wrap; overflow-wrap: anywhere; }
+.deal { margin-top: 2px; font-size: 13px; color: var(--ink-muted); }
+.entryActions { display: flex; gap: 2px; align-self: start; }
+.editing { grid-column: 1 / -1; padding: 6px 0; }
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 3px 4px 3px 12px;
+  border-radius: 999px;
+  background: var(--page);
+  font-size: 13px;
+  font-weight: 500;
+}
+.chip svg { width: 14px; height: 14px; }
+.overdue { background: var(--raspberry-strong); color: #fff; font-weight: 600; }
+.done > span:first-child { text-decoration: line-through; color: var(--ink-muted); }
+.doneLabel { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px 2px 6px; border-radius: 999px; cursor: pointer; }

@@ -1,0 +1,16 @@
+.control { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 20px; padding: 4px; width: fit-content; border-radius: 999px; background: var(--page); }
+.stage {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  color: var(--ink);
+  font-weight: 500;
+  transition: background-color var(--motion);
+}
+.stage:hover { background: var(--t); }
+.stage[aria-pressed="true"] { background: var(--t); font-weight: 700; box-shadow: inset 0 0 0 2px var(--c); }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
+.ring { box-shadow: inset 0 0 0 1.5px var(--slate); }

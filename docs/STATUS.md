@@ -26,6 +26,8 @@
 
 - **Build, phase 6 (tables and forms):** `DataTable` on TanStack Table 9 (search, sortable headings with `aria-sort`, empty values last both ways, 25 rows a page, the paging line, empty and no-results states, Edit and Delete named for their record); the Organizations, Contacts (status filter in `?status=`, counts following the search) and Deals tables; the three forms in 520-pixel dialogs with the backend's rules and messages, focus on the first error and 422s mapped onto fields; the deal form's stage autofill, live expected revenue and contact picker; deletes with the counted message; "added" toasts with a link. Bugs the tests caught and fixed: a `labelId` prop leaking onto inputs; edits sending nothing, because React Hook Form only tracks `dirtyFields` when render reads it; and Escape in an open picker closing the whole form.
 
+- **Build, phase 7 (record pages and timelines):** the organization page (facts, notes, website in a new tab, contacts and deals side by side with the open count and value, "New contact" and "New deal" with the organization filled in); the contact page (organization link, mailto and tel links, their deals, their timeline); the deal page (every DEAL-1 fact, Late badge, the six-stage control applying STAGE-2); the timeline with its three kinds of entry, "Deal: …" links on contact timelines, follow-up chips with a Done checkbox in the alert style when overdue; the log form and editing in place; deletes from a record page going back to its table; NotFound for missing records. Bugs the tests caught and fixed: a delete from a record page did nothing, because the delete hook treated the page's `null` record as "nothing to delete"; and `/organizations/abc` sent a request for `NaN`.
+
 ## Next
 
-- **Build:** phase 7 of `docs/plan.md`, record pages and timelines.
+- **Build:** phase 8 of `docs/plan.md`, the pipeline.

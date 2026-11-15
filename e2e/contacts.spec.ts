@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { get, type Row } from "./api";
+import { findByName, get, type Row } from "./api";
 
 const table = (page: import("@playwright/test").Page) => page.getByRole("table");
 
@@ -91,4 +91,22 @@ test.describe("with no data", () => {
     await expect(page.getByText("No contacts yet.")).toBeVisible();
     await checkPage();
   });
+});
+
+test("the contact page: organization link, mailto and tel links, and their deals", async ({ page, request, checkPage }) => {
+  const tom = await get<Row>(request, `/contacts/${(await findByName(request, "contacts", "Tom Becker")).id}`);
+  await page.goto(`/contacts/${tom.id}`);
+  const header = page.getByRole("region", { name: "Tom Becker" });
+  await expect(header).toContainText("Customer");
+  await expect(header).toContainText(tom.job_title as string);
+  await expect(header.getByRole("link", { name: "Halden Freight" })).toHaveAttribute("href", `/organizations/${tom.organization_id}`);
+  await expect(header.getByRole("link", { name: tom.email as string })).toHaveAttribute("href", `mailto:${tom.email}`);
+  await expect(header.getByRole("link", { name: tom.phone as string })).toHaveAttribute("href", `tel:${(tom.phone as string).replace(/-/g, "")}`);
+  const deals = page.getByRole("region", { name: "Deals" });
+  for (const d of tom.deals as Row[]) await expect(deals.getByRole("link", { name: d.name })).toHaveAttribute("href", `/deals/${d.id}`);
+  await checkPage();
+
+  const loner = await findByName(request, "contacts", "Mira Solis");
+  await page.goto(`/contacts/${loner.id}`);
+  await expect(page.getByRole("region", { name: "Mira Solis" })).toContainText("No organization");
 });

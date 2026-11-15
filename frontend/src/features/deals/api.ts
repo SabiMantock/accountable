@@ -48,11 +48,11 @@ export function fetchDeals() {
 }
 
 export function useDeal(id: number) {
-  return useQuery({ queryKey: dealKeys.one(id), queryFn: () => api<Deal>(`/deals/${id}`) });
+  return useQuery({ queryKey: dealKeys.one(id), queryFn: () => api<Deal>(`/deals/${id}`), enabled: !Number.isNaN(id) });
 }
 
 export function useDealTimeline(id: number) {
-  return useQuery({ queryKey: dealKeys.timeline(id), queryFn: () => api<TimelineEntry[]>(`/deals/${id}/timeline`) });
+  return useQuery({ queryKey: dealKeys.timeline(id), queryFn: () => api<TimelineEntry[]>(`/deals/${id}/timeline`), enabled: !Number.isNaN(id) });
 }
 
 export function useCreateDeal() {

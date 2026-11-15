@@ -77,3 +77,34 @@ test("deleting a deal: its activities counted, and one and none worded right", a
   expect(deals.map((d) => d.name)).toContain("Bare deal");
   expect(deals.map((d) => d.name)).not.toContain("Fjord pilot");
 });
+
+for (const [kind, name, table] of [
+  ["organization", "Northwind Traders", "/organizations"],
+  ["contact", "Ana Ruiz", "/contacts"],
+  ["deal", "Booking engine", "/deals"],
+] as const) {
+  test(`deleting from the ${kind} page goes back to its table`, async ({ page, request }) => {
+    const rows = await get<Row[]>(request, table);
+    const record = rows.find((r) => r.name === name)!;
+    await page.goto(`${table}/${record.id}`);
+    await page.getByRole("region", { name }).getByRole("button", { name: "Delete" }).click();
+    const dialog = page.getByRole("alertdialog", { name: `Delete ${name}?` });
+    await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+    await dialog.getByRole("button", { name: "Delete" }).click();
+    await expect(page).toHaveURL(new RegExp(`${table}$`));
+    await expect(page.getByText(`${name} deleted`, { exact: true })).toBeVisible();
+    await expect(page.getByRole("table").getByRole("link", { name, exact: true })).toHaveCount(0);
+  });
+}
+
+test("linked records show No organization and No contact on their pages", async ({ page, request }) => {
+  const org = await createOrganization(request, { name: "Ephemeral Ltd" });
+  const contact = await createContact(request, { name: "Vera Ephemeral", organization_id: org.id });
+  const deal = await createDeal(request, { name: "Ephemeral deal", organization_id: org.id, contact_id: contact.id });
+  await request.delete(`http://127.0.0.1:8100/api/organizations/${org.id}`);
+  await request.delete(`http://127.0.0.1:8100/api/contacts/${contact.id}`);
+  await page.goto(`/deals/${deal.id}`);
+  const header = page.getByRole("region", { name: "Ephemeral deal" });
+  await expect(header).toContainText("No organization");
+  await expect(header).toContainText("No contact");
+});
