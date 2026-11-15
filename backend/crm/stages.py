@@ -1,9 +1,12 @@
 """The six stages, their usual probabilities, and every stage rule (STAGE-2 to STAGE-7)."""
 
-from fastapi import APIRouter
-from sqlalchemy import Connection, select, update
+from datetime import date
 
-from backend.crm.tables import deals
+from fastapi import APIRouter
+from sqlalchemy import Connection, insert, select, update
+
+from backend.crm.tables import contact_events, contacts, deals, stage_changes
+from backend.db import utc_now
 
 STAGES = [
     {"key": "new", "name": "New", "probability": 5, "open": True},
@@ -62,3 +65,74 @@ def place(conn: Connection, deal_id: int, stage: str, index: int) -> None:
     index = max(0, min(index, len(ids)))
     ids.insert(index, deal_id)
     write_positions(conn, stage, ids)
+
+
+# The stage rules. Every create, edit and move of a deal goes through save_deal.
+
+
+def save_deal(conn: Connection, changes: dict, *, deal_id: int | None = None, index: int | None = None) -> int:
+    """Adds a deal (deal_id None) or applies `changes`, the fields sent in this save.
+
+    - A stage change takes the new stage's usual probability, unless this save sets one.
+    - It records "Moved from X to Y" with the time.
+    - Won or Lost sets the close date to today, unless this save sets it.
+    - The card goes to `index` in its column, or to the top when no index is given.
+    - Adding a deal records no stage change (STAGE-7).
+    - A save at Won makes the main contact a customer (STAGE-6).
+    """
+    now = utc_now()
+    today = date.today()  # the computer's own date (STAGE-10)
+
+    if deal_id is None:
+        stage = changes.get("stage") or "new"
+        values = {**changes, "stage": stage, "position": 0}
+        if values.get("probability") is None:
+            values["probability"] = USUAL_PROBABILITY[stage]
+        if "close_date" not in changes and stage in CLOSED_STAGES:
+            values["close_date"] = today
+        deal_id = conn.execute(insert(deals).values(**values)).inserted_primary_key[0]
+        place(conn, deal_id, stage, index or 0)
+    else:
+        before = conn.execute(select(deals).where(deals.c.id == deal_id)).one()
+        stage = changes.get("stage", before.stage)
+        moved = stage != before.stage
+        values = dict(changes)
+        if moved:
+            if "probability" not in changes:
+                values["probability"] = USUAL_PROBABILITY[stage]
+            if "close_date" not in changes and stage in CLOSED_STAGES:
+                values["close_date"] = today
+            conn.execute(
+                insert(stage_changes).values(
+                    deal_id=deal_id, from_stage=before.stage, to_stage=stage, changed_at=now
+                )
+            )
+        if values:
+            conn.execute(update(deals).where(deals.c.id == deal_id).values(**values))
+        if moved:
+            place(conn, deal_id, stage, index or 0)
+            renumber(conn, before.stage)
+        elif index is not None:
+            place(conn, deal_id, stage, index)
+
+    make_customer_if_won(conn, deal_id, now)
+    return deal_id
+
+
+def make_customer_if_won(conn: Connection, deal_id: int, now) -> None:
+    deal = conn.execute(select(deals.c.name, deals.c.stage, deals.c.contact_id).where(deals.c.id == deal_id)).one()
+    if deal.stage != "won" or deal.contact_id is None:
+        return
+    status = conn.execute(select(contacts.c.status).where(contacts.c.id == deal.contact_id)).scalar_one()
+    if status == "customer":
+        return
+    conn.execute(update(contacts).where(contacts.c.id == deal.contact_id).values(status="customer"))
+    conn.execute(
+        insert(contact_events).values(
+            contact_id=deal.contact_id,
+            kind="became_customer",
+            deal_id=deal_id,
+            deal_name=deal.name,
+            occurred_at=now,
+        )
+    )

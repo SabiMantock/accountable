@@ -3,8 +3,9 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Response
-from pydantic import BaseModel
-from sqlalchemy import Connection, delete, func, insert, select, update
+from pydantic import BaseModel, PlainValidator
+from pydantic_core import PydanticCustomError
+from sqlalchemy import Connection, delete, func, select
 
 from backend.crm import contacts as people
 from backend.crm import organizations as orgs
@@ -38,6 +39,12 @@ class DealPatch(BaseModel):
     close_date: OptionalDate = None
     organization_id: OptionalId = None
     contact_id: OptionalId = None
+
+
+def _index(value) -> int:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise PydanticCustomError("invalid", "Choose a place in the column")
+    return max(0, value)
 
 
 def not_found() -> HTTPException:
@@ -107,13 +114,9 @@ def list_deals(conn: Connection = Depends(get_conn)) -> list[dict]:
 
 @router.post("", status_code=201)
 def create_deal(body: DealCreate, conn: Connection = Depends(get_conn)) -> dict:
-    values = body.model_dump()
-    check_links(conn, values)
-    if values["probability"] is None:
-        values["probability"] = stages.USUAL_PROBABILITY[values["stage"]]
-    new_id = conn.execute(insert(deals).values(**values, position=0)).inserted_primary_key[0]
-    # A new deal goes to the top of its column.
-    stages.place(conn, new_id, values["stage"], 0)
+    changes = body.model_dump(exclude_unset=True)
+    check_links(conn, changes)
+    new_id = stages.save_deal(conn, changes)
     return get_one(conn, new_id)
 
 
@@ -124,14 +127,24 @@ def read_deal(deal_id: int, conn: Connection = Depends(get_conn)) -> dict:
 
 @router.patch("/{deal_id}")
 def patch_deal(deal_id: int, body: DealPatch, conn: Connection = Depends(get_conn)) -> dict:
-    before = current(conn, deal_id)
+    """A change of stage here applies STAGE-2 and puts the card at the top of its new column."""
+    current(conn, deal_id)
     changes = body.model_dump(exclude_unset=True)
     check_links(conn, changes)
-    if changes:
-        conn.execute(update(deals).where(deals.c.id == deal_id).values(**changes))
-    if "stage" in changes and changes["stage"] != before["stage"]:
-        stages.place(conn, deal_id, changes["stage"], 0)
-        stages.renumber(conn, before["stage"])
+    stages.save_deal(conn, changes, deal_id=deal_id)
+    return get_one(conn, deal_id)
+
+
+class MoveRequest(BaseModel):
+    stage: Stage
+    index: Annotated[int, PlainValidator(_index, json_schema_input_type=int)]
+
+
+@router.post("/{deal_id}/move")
+def move_deal(deal_id: int, body: MoveRequest, conn: Connection = Depends(get_conn)) -> dict:
+    """Moves a card on the board: `index` is its place in the target column, 0 at the top."""
+    current(conn, deal_id)
+    stages.save_deal(conn, {"stage": body.stage}, deal_id=deal_id, index=body.index)
     return get_one(conn, deal_id)
 
 

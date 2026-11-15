@@ -18,6 +18,8 @@
 
 - **Build, phase 2 (backend records and deletes):** the DATA field rules in `backend/fields.py` with one plain message per field on a 422, create, read, edit and delete for organizations, contacts, deals and activities, the list counts and names the tables need, new deals at the top of their column, the activity follow-up rules, and the `delete-impact` counts. Short optional text fields (email, phone, job title, industry) are limited to 200 characters and websites to 2,000; the spec doesn't give a limit for these.
 
+- **Build, phase 3 (deal rules and timelines):** `save_deal` in `backend/crm/stages.py` applies STAGE-2 to STAGE-7 for create, edit and `/move` alike; `/move` places a card at an index, clamped, renumbering both columns in one transaction; the deal and contact timelines, newest first, with "Became a customer" above the stage change that caused it.
+
 ## Next
 
-- **Build:** phase 3 of `docs/plan.md`, deal rules and timelines.
+- **Build:** phase 4 of `docs/plan.md`, dashboard data, sample data and commands.
