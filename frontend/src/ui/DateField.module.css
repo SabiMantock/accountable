@@ -1,0 +1,33 @@
+.trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  cursor: pointer;
+}
+.trigger svg { width: 17px; height: 17px; color: var(--ink-muted); flex: none; }
+.placeholder { color: var(--ink-muted); }
+
+.popover {
+  z-index: 50;
+  padding: 12px;
+  border-radius: var(--r-card);
+  background: var(--panel);
+  box-shadow: var(--shadow-float);
+  --rdp-accent-color: var(--cerulean-strong);
+  --rdp-accent-background-color: var(--cerulean-tint);
+  --rdp-today-color: var(--cerulean-strong);
+  --rdp-day-height: 38px;
+  --rdp-day-width: 38px;
+  --rdp-selected-border: 2px solid var(--cerulean-strong);
+  --rdp-weekday-opacity: 1;
+  --rdp-outside-opacity: 1;
+  font-size: 14px;
+}
+.popover :global(.rdp-weekday) { color: var(--ink-muted); font-size: 13px; }
+.popover :global(.rdp-outside) { color: var(--ink-muted); }
+.popover :global(.rdp-caption_label) { font-size: 15px; font-weight: 600; }
+.popover :global(.rdp-chevron) { fill: var(--ink); }
+.popover :global(.rdp-selected .rdp-day_button) { background: var(--cerulean-strong); color: #fff; }
+.footer { display: flex; justify-content: flex-end; margin-top: 8px; }

@@ -1,0 +1,49 @@
+/* Design tokens from docs/spec.md, Visual design. Light mode only. */
+:root {
+  --page: #F0F4F5;
+  --panel: #FFFFFF;
+  --lane: #E6EDEF;
+  --ink: #073B4C;
+  --ink-muted: #52707A;
+  --rule: #E3EAEC;
+  --field-border: #7A9199;
+  --slate: #7A9199;
+
+  /* Brand colors for fills, dots and charts, and darker shades wherever they carry text. */
+  --sea-green: #06D6A0;
+  --sea-green-text: #037D5D;
+  --sea-green-tint: #DAF9F1;
+  --marigold: #FFC145;
+  --marigold-text: #946300;
+  --marigold-tint: #FFF6E3;
+  --coral: #F78C6B;
+  --coral-text: #CB380B;
+  --coral-tint: #FEEEE9;
+  --cerulean: #118AB2;
+  --cerulean-strong: #0F7698;
+  --cerulean-tint: #DBEDF3;
+  --raspberry: #EF476F;
+  --raspberry-strong: #D91342;
+  --raspberry-tint: #FDE3E9;
+  --sea-mist: #CDD8DB;
+
+  --font-sans: "Instrument Sans Variable", "Instrument Sans", system-ui, sans-serif;
+  --font-serif: "Instrument Serif", Georgia, serif;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+
+  --r-panel: 16px;
+  --r-card: 12px;
+  --r-control: 8px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  --shadow-float: 0 10px 30px rgba(7, 59, 76, 0.18), 0 2px 6px rgba(7, 59, 76, 0.08);
+  --motion: 160ms;
+  --topbar-height: 56px;
+}

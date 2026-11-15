@@ -1,0 +1,70 @@
+import { CalendarDays } from "lucide-react";
+import { Popover } from "radix-ui";
+import { useState } from "react";
+import { DayPicker } from "react-day-picker";
+import "react-day-picker/style.css";
+import { formatDate, isoDay, parseDay } from "../lib/format";
+import { Button } from "./Button";
+import { inputClass, type ControlProps } from "./Field";
+import styles from "./DateField.module.css";
+
+type Props = {
+  control: ControlProps & { labelId: string };
+  value: string | null;
+  onChange: (value: string | null) => void;
+  /** Optional dates get a Clear button. */
+  optional?: boolean;
+  placeholder?: string;
+};
+
+/**
+ * A button that shows the date as 14 Nov 2026 and opens a calendar. Chrome's own
+ * date input would show 11/14/2026 on a US computer, which UI-2 rules out.
+ */
+export function DateField({ control, value, onChange, optional, placeholder = "Choose a date" }: Props) {
+  const [open, setOpen] = useState(false);
+  const { labelId, ...aria } = control;
+  const valueId = `${control.id}-value`;
+  const selected = value ? parseDay(value) : undefined;
+
+  return (
+    <Popover.Root open={open} onOpenChange={setOpen}>
+      <Popover.Trigger asChild>
+        <button type="button" className={[inputClass, styles.trigger].join(" ")} {...aria} aria-labelledby={`${labelId} ${valueId}`}>
+          <span id={valueId} className={value ? undefined : styles.placeholder}>
+            {value ? formatDate(value) : placeholder}
+          </span>
+          <CalendarDays aria-hidden="true" />
+        </button>
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content className={styles.popover} sideOffset={6} align="start">
+          <DayPicker
+            mode="single"
+            selected={selected}
+            defaultMonth={selected ?? new Date()}
+            onSelect={(day) => {
+              if (day) onChange(isoDay(day));
+              setOpen(false);
+            }}
+            weekStartsOn={1}
+            autoFocus
+          />
+          {optional && value ? (
+            <div className={styles.footer}>
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  onChange(null);
+                  setOpen(false);
+                }}
+              >
+                Clear date
+              </Button>
+            </div>
+          ) : null}
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
+  );
+}

@@ -1,0 +1,42 @@
+.combobox { position: relative; }
+.inputWrap { position: relative; }
+.input { padding-right: 38px; }
+.toggle {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  color: var(--ink-muted);
+}
+.toggle:hover { background: var(--lane); color: var(--ink); }
+.toggle svg { width: 17px; height: 17px; }
+.menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 45;
+  max-height: 240px;
+  overflow-y: auto;
+  padding: 6px;
+  border-radius: var(--r-card);
+  background: var(--panel);
+  box-shadow: var(--shadow-float);
+}
+.item {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.highlighted { background: var(--lane); }
+.selected { font-weight: 600; }
+.none { color: var(--ink-muted); }
+.hint { color: var(--ink-muted); font-size: 13px; white-space: nowrap; }
+.empty { padding: 7px 10px; color: var(--ink-muted); }

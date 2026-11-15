@@ -1,0 +1,77 @@
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { api } from "../../lib/api";
+import type { ContactStatus } from "../../ui/Badge";
+import type { TimelineEntry } from "../activities/api";
+import type { StageKey } from "./stages";
+
+export type DealRow = {
+  id: number;
+  name: string;
+  organization_id: number | null;
+  organization_name: string | null;
+  contact_id: number | null;
+  contact_name: string | null;
+  stage: StageKey;
+  value: number;
+  probability: number;
+  close_date: string | null;
+  position: number;
+};
+
+export type Deal = DealRow & {
+  organization: { id: number; name: string } | null;
+  contact: { id: number; name: string; status: ContactStatus; email: string | null; phone: string | null } | null;
+};
+
+export type DealInput = {
+  name?: string;
+  stage?: StageKey;
+  value?: number;
+  probability?: number;
+  close_date?: string | null;
+  organization_id?: number | null;
+  contact_id?: number | null;
+};
+
+export const dealKeys = {
+  all: ["deals"] as const,
+  one: (id: number) => ["deals", id] as const,
+  timeline: (id: number) => ["deals", id, "timeline"] as const,
+};
+
+export function useDeals() {
+  return useQuery({ queryKey: dealKeys.all, queryFn: fetchDeals });
+}
+
+export function fetchDeals() {
+  return api<DealRow[]>("/deals");
+}
+
+export function useDeal(id: number) {
+  return useQuery({ queryKey: dealKeys.one(id), queryFn: () => api<Deal>(`/deals/${id}`) });
+}
+
+export function useDealTimeline(id: number) {
+  return useQuery({ queryKey: dealKeys.timeline(id), queryFn: () => api<TimelineEntry[]>(`/deals/${id}/timeline`) });
+}
+
+export function useCreateDeal() {
+  return useMutation({ mutationFn: (input: DealInput) => api<Deal>("/deals", "POST", input) });
+}
+
+export function useUpdateDeal(id: number) {
+  return useMutation({ mutationFn: (input: DealInput) => api<Deal>(`/deals/${id}`, "PATCH", input) });
+}
+
+/** Moves a card: `index` is its place in the target column, 0 at the top. */
+export function moveDeal(id: number, stage: StageKey, index: number) {
+  return api<Deal>(`/deals/${id}/move`, "POST", { stage, index });
+}
+
+export function useDeleteDeal(id: number) {
+  return useMutation({ mutationFn: () => api<void>(`/deals/${id}`, "DELETE"), meta: { deleted: dealKeys.one(id) } });
+}
+
+export function dealDeleteImpact(id: number) {
+  return api<{ activities: number }>(`/deals/${id}/delete-impact`);
+}

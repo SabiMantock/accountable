@@ -22,6 +22,8 @@
 
 - **Build, phase 4 (dashboard data, sample data, commands):** `GET /api/dashboard` with every DASH figure, using the plan's definitions for upcoming follow-ups, the funnel and the chart months; `backend/sample_data.py` with the spec's exact counts from a fixed seed, dated from today (checked for six different "todays", including the 1st of a month and 1 Jan); a new database file is seeded on startup and an existing one is left alone; `npm run seed` and `npm run clear` ask for `yes` and work while the app is running; the test-only reset route. On the large set every endpoint answers in about 5 ms.
 
+- **Build, phase 5 (frontend foundations):** tokens and global styles, bundled fonts and the favicon; the frame (skip link, top bar with the five sections and "New deal"); every route with its page title, as stubs; `lib/api.ts` turning failures into "server down", "not found" and field errors; a query client that refreshes every cached query after any successful change; the logic and its Vitest tests (`format`, `deleteMessages`, `table`, `stages`, `followUps`, `api`); the `ui/` components; and the e2e tests for the frame and the server-down message, with axe passing on every page.
+
 ## Next
 
-- **Build:** phase 5 of `docs/plan.md`, frontend foundations.
+- **Build:** phase 6 of `docs/plan.md`, tables and forms.

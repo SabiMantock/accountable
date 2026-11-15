@@ -1,0 +1,72 @@
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { api } from "../../lib/api";
+import type { ContactStatus } from "../../ui/Badge";
+import type { TimelineEntry } from "../activities/api";
+import type { StageKey } from "../deals/stages";
+
+export type ContactRow = {
+  id: number;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  job_title: string | null;
+  organization_id: number | null;
+  organization_name: string | null;
+  status: ContactStatus;
+};
+
+export type Contact = ContactRow & {
+  organization: { id: number; name: string } | null;
+  deals: {
+    id: number;
+    name: string;
+    stage: StageKey;
+    value: number;
+    probability: number;
+    close_date: string | null;
+    organization_name: string | null;
+  }[];
+};
+
+export type ContactInput = {
+  name?: string;
+  email?: string | null;
+  phone?: string | null;
+  job_title?: string | null;
+  organization_id?: number | null;
+  status?: ContactStatus;
+};
+
+export const contactKeys = {
+  all: ["contacts"] as const,
+  one: (id: number) => ["contacts", id] as const,
+  timeline: (id: number) => ["contacts", id, "timeline"] as const,
+};
+
+export function useContacts() {
+  return useQuery({ queryKey: contactKeys.all, queryFn: () => api<ContactRow[]>("/contacts") });
+}
+
+export function useContact(id: number) {
+  return useQuery({ queryKey: contactKeys.one(id), queryFn: () => api<Contact>(`/contacts/${id}`) });
+}
+
+export function useContactTimeline(id: number) {
+  return useQuery({ queryKey: contactKeys.timeline(id), queryFn: () => api<TimelineEntry[]>(`/contacts/${id}/timeline`) });
+}
+
+export function useCreateContact() {
+  return useMutation({ mutationFn: (input: ContactInput) => api<Contact>("/contacts", "POST", input) });
+}
+
+export function useUpdateContact(id: number) {
+  return useMutation({ mutationFn: (input: ContactInput) => api<Contact>(`/contacts/${id}`, "PATCH", input) });
+}
+
+export function useDeleteContact(id: number) {
+  return useMutation({ mutationFn: () => api<void>(`/contacts/${id}`, "DELETE"), meta: { deleted: contactKeys.one(id) } });
+}
+
+export function contactDeleteImpact(id: number) {
+  return api<{ deals: number; activities: number }>(`/contacts/${id}/delete-impact`);
+}
