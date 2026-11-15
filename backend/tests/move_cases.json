@@ -1,0 +1,56 @@
+[
+  {
+    "name": "to the top of another column",
+    "columns": { "proposal": ["P1", "P2", "P3"], "negotiation": ["N1", "N2"] },
+    "move": { "card": "P2", "stage": "negotiation", "index": 0 },
+    "expected": { "proposal": ["P1", "P3"], "negotiation": ["P2", "N1", "N2"] }
+  },
+  {
+    "name": "to the middle of another column",
+    "columns": { "proposal": ["P1", "P2", "P3"], "negotiation": ["N1", "N2"] },
+    "move": { "card": "P1", "stage": "negotiation", "index": 1 },
+    "expected": { "proposal": ["P2", "P3"], "negotiation": ["N1", "P1", "N2"] }
+  },
+  {
+    "name": "to the bottom of another column",
+    "columns": { "proposal": ["P1", "P2", "P3"], "negotiation": ["N1", "N2"] },
+    "move": { "card": "P3", "stage": "negotiation", "index": 2 },
+    "expected": { "proposal": ["P1", "P2"], "negotiation": ["N1", "N2", "P3"] }
+  },
+  {
+    "name": "down its own column",
+    "columns": { "proposal": ["P1", "P2", "P3"], "negotiation": ["N1", "N2"] },
+    "move": { "card": "P1", "stage": "proposal", "index": 2 },
+    "expected": { "proposal": ["P2", "P3", "P1"], "negotiation": ["N1", "N2"] }
+  },
+  {
+    "name": "up its own column",
+    "columns": { "proposal": ["P1", "P2", "P3"], "negotiation": ["N1", "N2"] },
+    "move": { "card": "P3", "stage": "proposal", "index": 0 },
+    "expected": { "proposal": ["P3", "P1", "P2"], "negotiation": ["N1", "N2"] }
+  },
+  {
+    "name": "into an empty column",
+    "columns": { "proposal": ["P1", "P2", "P3"], "negotiation": ["N1", "N2"] },
+    "move": { "card": "N2", "stage": "won", "index": 0 },
+    "expected": { "proposal": ["P1", "P2", "P3"], "negotiation": ["N1"], "won": ["N2"] }
+  },
+  {
+    "name": "with an index past the end",
+    "columns": { "proposal": ["P1", "P2", "P3"], "negotiation": ["N1", "N2"] },
+    "move": { "card": "P1", "stage": "negotiation", "index": 99 },
+    "expected": { "proposal": ["P2", "P3"], "negotiation": ["N1", "N2", "P1"] }
+  },
+  {
+    "name": "with an index below 0",
+    "columns": { "proposal": ["P1", "P2", "P3"], "negotiation": ["N1", "N2"] },
+    "move": { "card": "N2", "stage": "proposal", "index": -3 },
+    "expected": { "proposal": ["N2", "P1", "P2", "P3"], "negotiation": ["N1"] }
+  },
+  {
+    "name": "to the place it's already in",
+    "columns": { "proposal": ["P1", "P2", "P3"], "negotiation": ["N1", "N2"] },
+    "move": { "card": "P2", "stage": "proposal", "index": 1 },
+    "expected": { "proposal": ["P1", "P2", "P3"], "negotiation": ["N1", "N2"] }
+  }
+]

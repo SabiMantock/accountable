@@ -1,3 +1,6 @@
+import json
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -87,3 +90,21 @@ def test_a_failed_move_leaves_everything_as_it_was(app, client, board, monkeypat
 
     assert client.get("/api/deals").json() == before
     assert changes_of(app, board["P1"]["id"]) == []
+
+
+# The same cases as frontend/src/features/pipeline/board.test.ts, so the instant
+# update on the board and the server always agree on where a card lands (risk 2).
+CASES = json.loads((Path(__file__).parent / "move_cases.json").read_text())
+
+
+@pytest.mark.parametrize("case", CASES, ids=[c["name"] for c in CASES])
+def test_shared_move_cases(client, make, case):
+    ids = {}
+    for stage, names in case["columns"].items():
+        for name in reversed(names):  # each new deal goes to the top
+            ids[name] = make.deal(name, stage=stage)["id"]
+    move = case["move"]
+    response = client.post(f"/api/deals/{ids[move['card']]}/move", json={"stage": move["stage"], "index": move["index"]})
+    assert response.status_code == 200
+    for stage in {*case["columns"], *case["expected"]}:
+        assert positions(client, stage) == case["expected"].get(stage, []), stage

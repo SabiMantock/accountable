@@ -5,6 +5,8 @@
   --lane: #E6EDEF;
   --ink: #073B4C;
   --ink-muted: #52707A;
+  /* Muted text on the pipeline's lane grey: #52707A is 4.48:1 there, under AA; this is 5.17:1. */
+  --ink-muted-on-lane: #4A6670;
   --rule: #E3EAEC;
   --field-border: #7A9199;
   --slate: #7A9199;
