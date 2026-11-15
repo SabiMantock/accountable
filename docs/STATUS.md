@@ -1,5 +1,32 @@
 # Status
 
+The MVP in `docs/plan.md` is built: all ten phases, with every test in the plan's Proof section written and passing.
+
+## Running Accountable
+
+### Install the two prerequisites, once
+
+Accountable needs **Node.js 24 or later** and **uv**. Everything else installs itself on the first run, which needs the internet once; after that it works offline.
+
+| | Node.js 24+ | uv |
+|---|---|---|
+| Mac | Download the LTS installer from https://nodejs.org, or `brew install node` | `curl -LsSf https://astral.sh/uv/install.sh \| sh`, or `brew install uv` |
+| Linux | The LTS from https://nodejs.org, or your package manager if it has 24+ (`node --version` to check) | `curl -LsSf https://astral.sh/uv/install.sh \| sh` |
+| Windows | Download the LTS installer from https://nodejs.org | In PowerShell: `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 \| iex"` |
+
+Open a new terminal afterwards, so both are on the path.
+
+### Commands, from the repo root
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Installs what's missing, starts the backend and the frontend, and opens the dashboard in Chrome (or the default browser). Ctrl+C stops both. The first run takes a minute or two |
+| `npm run seed` | Replaces all the data with fresh sample data. Asks you to type `yes` first |
+| `npm run clear` | Deletes all the data, to start empty. Asks you to type `yes` first |
+| `npm test` | Runs Vitest, pytest and Playwright in turn (about 2.5 minutes). Uses its own database and ports, so it's safe while `npm run dev` is running. Needs Google Chrome installed |
+
+The data lives in `data/accountable.db`, created and filled with sample data the first time the backend starts.
+
 ## Done
 
 - **Plan:** `docs/intent.md` updated with the answers from the intent interview (delete rules, required fields, close dates, the pipeline's Won and Lost columns, contact timelines, stage probabilities, scale, a start-empty command, date format, keyboard access).
@@ -33,6 +60,25 @@
 
 - **Build, phase 9 (dashboard):** the headline panel (greeting, today's date, the four figures, the revenue line chart with its 12-month total and the highest and latest months labelled); the won and lost bar chart, labelling every other month when narrow; the stepped funnel in HTML and CSS with each value past its bar; follow-ups grouped with date blocks and "Mark done"; recent activity in two columns of five; each chart as a figure with a name, a one-line summary and a table for screen readers; an empty state in every panel. The dashboard is fetched again each time it's opened.
 
+- **Build, phase 10 (hardening and sign-off):** the remaining end-to-end tests: keyboard-only journeys, accessibility (axe on every route with sample and empty data and with each dialog and menu open, named icon buttons, `aria-sort`, reduced motion), dates and money formats, the seed and clear commands against a running app, speed on the large set, and the startup test that runs `scripts/dev.mjs`, stops it with Ctrl+C and starts it again. Totals: 67 Vitest, 184 pytest and 95 Playwright tests, with three full Playwright runs in a row passing.
+  - Bugs found and fixed: dialogs opened from code (all of ours) dropped focus to the page when they closed, because Radix returns focus to a `Trigger` they don't have; they now give it back to what opened them. Form dialogs start in their first field, not on Close. The calendar's day buttons were named "Sunday, November 1st, 2026", which doesn't contain the visible "1" (WCAG 2.5.3) or use the app's date format; they now read "Sunday, 1 Nov 2026". Its weekday headings and the picker's "None" option were under AA contrast. A move on a 300-card board took about 290 ms to show, because new sensor option objects on each render made all 300 cards re-render; it now takes about 70–120 ms.
+  - Test reliability: per-test Playwright traces are off. Twice, a full run failed inside Playwright while saving a trace (ENOENT on its own trace file), never in the app; I couldn't reproduce it with the folder watched, so this works around it rather than fixing a confirmed cause. Turning traces off made the runs faster, which exposed three races in the tests themselves (reading lanes before the board loaded, typing before a picker's list arrived, pressing an arrow before dnd-kit was listening); each now waits the way a person would.
+- **Check by hand (criterion 9), 15 Nov 2026:**
+  1. A fresh clone of `mvp`, with no `node_modules`, `.venv` or `data/`: `npm run dev` installed the npm packages, Python 3.12 and the backend's packages, created and seeded `data/accountable.db`, and opened the browser on the dashboard. Ctrl+C stopped both servers.
+  2. Used it as a salesperson would: added an organization (toast with its link, live search); added a deal from the top bar, where choosing Won filled 100% and today and picking Elena Novak filled Halden Freight; dragged a card into the middle of another lane with the mouse (expected revenue rose by the right $9,000); moved a card with the keyboard only (each step announced, focus kept on the card); Elena Novak became a customer with a "Became a customer" entry. The e2e suite covers the rest of every section and action, mouse and keyboard.
+  3. Compared the dashboard and pipeline at 1440 × 900 with `d-chosen-dashboard.png` and `d-chosen-pipeline.png`. They match closely. Fixed along the way: the bar chart's axis ran to 4 where the mockup stops at 3. Left as it is: the highlighted item in the card menu has a focus ring where the mockup shows only a light background, so keyboard users can see it.
+  4. Chrome's console stayed empty apart from Vite's and React's development notices, except during step 5.
+  5. Stopped the backend with the app open: the page showed "Accountable's server isn't responding. Check that `npm run dev` is still running, then try again." After starting it again, Try again brought the data back. The one console error in the session was that refused connection.
+  6. `npm run seed` and `npm run clear`: answering anything but `yes` printed "Cancelled. Nothing was changed."; `yes` replaced or cleared the data, and the browser showed it after a refresh.
+
+## Differences from the spec and plan, for review
+
+- `--ink-muted-on-lane` (`#4A6670`), a token the spec's color table doesn't have, for muted text on the lane grey.
+- Short optional text fields have a 200-character limit and websites 2,000; the spec gives no limit.
+- `httpx2` replaces `httpx` in the dev dependencies, and `e2e/serve-backend.mjs` replaces `e2e/global-setup.ts` (both explained under phase 1).
+- Playwright traces are off by default (see phase 10). `npx playwright test --trace on` records them when needed.
+- `npm install` prints a warning that `fsevents` has install scripts not covered by `allowScripts`. It's harmless: an optional macOS file-watching package that the app doesn't need.
+
 ## Next
 
-- **Build:** phase 10 of `docs/plan.md`, hardening and sign-off.
+- **Test stage** of the course. Optional, from the plan's risks: run the end-to-end tests in parallel, with a database and servers per worker.

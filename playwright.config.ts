@@ -23,7 +23,9 @@ export default defineConfig({
     baseURL: WEB_URL,
     channel: "chrome",
     viewport: { width: 1440, height: 900 },
-    trace: "retain-on-failure",
+    // Off: twice, a full run failed inside Playwright while saving a per-test trace
+    // (ENOENT on its own trace file), never in the app. Pass --trace on to record one.
+    trace: "off",
   },
   projects: [{ name: "chrome", use: { channel: "chrome" } }],
   webServer: [

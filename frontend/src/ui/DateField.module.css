@@ -15,6 +15,10 @@
   border-radius: var(--r-card);
   background: var(--panel);
   box-shadow: var(--shadow-float);
+  font-size: 14px;
+}
+/* react-day-picker sets its own variables on its root, so they're overridden there. */
+.popover :global(.rdp-root) {
   --rdp-accent-color: var(--cerulean-strong);
   --rdp-accent-background-color: var(--cerulean-tint);
   --rdp-today-color: var(--cerulean-strong);
@@ -23,7 +27,6 @@
   --rdp-selected-border: 2px solid var(--cerulean-strong);
   --rdp-weekday-opacity: 1;
   --rdp-outside-opacity: 1;
-  font-size: 14px;
 }
 .popover :global(.rdp-weekday) { color: var(--ink-muted); font-size: 13px; }
 .popover :global(.rdp-outside) { color: var(--ink-muted); }

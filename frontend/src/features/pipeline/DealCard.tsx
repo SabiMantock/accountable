@@ -1,4 +1,5 @@
 import { useSortable } from "@dnd-kit/sortable";
+import { memo } from "react";
 import { Link } from "react-router";
 import { formatDate, money, percent } from "../../lib/format";
 import { AlertBadge } from "../../ui/Badge";
@@ -35,13 +36,13 @@ function CardBody({ deal, onNameClick }: { deal: DealRow; onNameClick?: (event: 
 
 type Props = {
   deal: DealRow;
-  onMove: (stage: StageKey) => void;
+  onMove: (deal: DealRow, stage: StageKey) => void;
   /** True for a moment after a drag, so the drop doesn't also follow the name's link. */
   wasDragged: () => boolean;
 };
 
 /** A card on the board: dragged with the mouse, or picked up with Space when focused (A11Y-7). */
-export function DealCard({ deal, onMove, wasDragged }: Props) {
+export const DealCard = memo(function DealCard({ deal, onMove, wasDragged }: Props) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, isDragging } = useSortable({
     id: deal.id,
     data: { stage: deal.stage },
@@ -62,10 +63,10 @@ export function DealCard({ deal, onMove, wasDragged }: Props) {
       {...listeners}
     >
       <CardBody deal={deal} onNameClick={(event) => wasDragged() && event.preventDefault()} />
-      <CardMenu deal={deal} onMove={onMove} />
+      <CardMenu deal={deal} onMove={(stage) => onMove(deal, stage)} />
     </li>
   );
-}
+});
 
 /** The lifted card that follows the pointer while dragging. */
 export function DragCard({ deal }: { deal: DealRow }) {

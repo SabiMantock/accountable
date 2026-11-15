@@ -35,7 +35,7 @@
   border-radius: 6px;
   cursor: pointer;
 }
-.highlighted { background: var(--lane); }
+.highlighted { background: var(--page); }
 .selected { font-weight: 600; }
 .none { color: var(--ink-muted); }
 .hint { color: var(--ink-muted); font-size: 13px; white-space: nowrap; }

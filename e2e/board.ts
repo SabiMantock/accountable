@@ -5,8 +5,10 @@ export const lane = (page: Page, stage: string) => page.getByRole("list", { name
 export const laneRegion = (page: Page, stage: string) => page.getByRole("region", { name: stage, exact: true });
 export const card = (page: Page, name: string) => page.locator("li[data-card-id]").filter({ has: page.getByRole("link", { name, exact: true }) });
 
-/** The deal names in a lane, top to bottom. */
+/** The deal names in a lane, top to bottom, once the board has loaded. */
 export async function laneNames(page: Page, stage: string): Promise<string[]> {
+  // allTextContents doesn't wait, so wait for the lane first: it appears with the data.
+  await lane(page, stage).waitFor();
   return lane(page, stage).locator(":scope > li > a").allTextContents();
 }
 

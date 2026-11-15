@@ -1,10 +1,11 @@
 import { AlertDialog } from "radix-ui";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { errorMessage } from "../lib/api";
 import type { DeleteMessage } from "../lib/deleteMessages";
 import { Button } from "./Button";
 import styles from "./Dialog.module.css";
 import own from "./ConfirmDelete.module.css";
+import { rememberOpener } from "./returnFocus";
 
 type Props = {
   open: boolean;
@@ -18,6 +19,7 @@ type Props = {
 export function ConfirmDelete({ open, onOpenChange, message, onConfirm }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const giveBack = useRef<() => void>(() => {});
 
   async function confirm(event: React.MouseEvent) {
     event.preventDefault();
@@ -43,7 +45,17 @@ export function ConfirmDelete({ open, onOpenChange, message, onConfirm }: Props)
     >
       <AlertDialog.Portal>
         <AlertDialog.Overlay className={styles.overlay} />
-        <AlertDialog.Content className={styles.content}>
+        <AlertDialog.Content
+          className={styles.content}
+          onOpenAutoFocus={() => {
+            // Radix still puts focus on Cancel; this only remembers what to give it back to.
+            giveBack.current = rememberOpener();
+          }}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            giveBack.current();
+          }}
+        >
           <AlertDialog.Title className={styles.title}>{message?.title ?? "Delete"}</AlertDialog.Title>
           <AlertDialog.Description className={own.detail}>{message ? message.detail : "Checking what's linked to it"}</AlertDialog.Description>
           {error ? (

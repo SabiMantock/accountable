@@ -12,7 +12,7 @@ async function logActivity(page: Page, type: "Note" | "Call" | "Email", descript
     await form.getByRole("button", { name: /Follow-up date/ }).click();
     // Pick the 20th of next month in the calendar.
     await page.getByRole("button", { name: /Next Month/i }).click();
-    await page.getByRole("dialog").getByRole("button", { name: /20th/ }).click();
+    await page.getByRole("dialog").getByRole("button", { name: /, 20 [A-Z][a-z]{2} \d{4}/ }).click();
   }
   await form.getByRole("button", { name: "Log activity" }).click();
   await expect(form.getByLabel("Description")).toHaveValue("");

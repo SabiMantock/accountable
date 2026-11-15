@@ -41,6 +41,8 @@ test("Escape puts the card back where it was", async ({ page, request }) => {
   const name = proposal[2];
   await card(page, name).focus();
   await page.keyboard.press("Space");
+  // dnd-kit starts listening for the arrow keys a moment after the pick-up, as a person would wait to hear it.
+  await expect(announcer(page)).toHaveText(/^Picked up/);
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("ArrowRight");
   await expect(announcer(page)).toHaveText(new RegExp(`^${name}: Won, position`));
@@ -58,6 +60,7 @@ test("moving into an empty lane and across a scrolled lane works by place, not b
   const name = won[won.length - 1];
   await card(page, name).focus();
   await page.keyboard.press("Space");
+  await expect(announcer(page)).toHaveText(/^Picked up/);
   await page.keyboard.press("ArrowLeft");
   const negotiation = await laneNames(page, "Negotiation");
   await expect(announcer(page)).toHaveText(`${name}: Negotiation, position ${negotiation.length} of ${negotiation.length}.`);

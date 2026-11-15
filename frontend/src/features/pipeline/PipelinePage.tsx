@@ -36,7 +36,9 @@ function useMoveDeal() {
   return useMutation({
     mutationFn: ({ id, stage, index }: Move) => moveDeal(id, stage, index),
     onMutate: async ({ id, stage, index }) => {
-      await queryClient.cancelQueries({ queryKey: dealKeys.all });
+      // A refetch already on its way would overwrite the move, so it's stopped first;
+      // with none running, the board moves without waiting.
+      if (queryClient.isFetching({ queryKey: dealKeys.all })) await queryClient.cancelQueries({ queryKey: dealKeys.all });
       const previous = queryClient.getQueryData<DealRow[]>(dealKeys.all);
       if (previous) queryClient.setQueryData(dealKeys.all, applyMove(previous, id, stage, index));
       return { previous };
@@ -48,9 +50,16 @@ function useMoveDeal() {
   });
 }
 
-function lanesOf(deals: DealRow[]): Lanes {
+function lanesOf(deals: DealRow[], previous?: Lanes): Lanes {
   const columns = toColumns(deals);
-  return Object.fromEntries(STAGES.map((s) => [s.key, columns[s.key].map((d) => d.id)])) as Lanes;
+  return Object.fromEntries(
+    STAGES.map((s) => {
+      const ids = columns[s.key].map((d) => d.id);
+      const before = previous?.[s.key];
+      // Keep the old array when nothing in the lane changed, so its cards don't re-render.
+      return [s.key, before && before.length === ids.length && before.every((id, i) => id === ids[i]) ? before : ids];
+    }),
+  ) as Lanes;
 }
 
 // The mouse places a card by what it's over; the keyboard places it by lane and place.
@@ -59,6 +68,20 @@ const collisions: CollisionDetection = (args) => {
   const within = pointerWithin(args);
   const cards = within.filter((c) => typeof c.id === "number");
   return cards.length ? cards : within;
+};
+
+// Stable objects: new ones on each render would make every card on the board re-render.
+const POINTER_OPTIONS = { activationConstraint: { distance: 6 } };
+const KEYBOARD_CODES = { start: ["Space"], cancel: ["Escape"], end: ["Space", "Enter"] };
+const ACCESSIBILITY = {
+  // The board says each step itself, from the lanes rather than the screen.
+  announcements: {
+    onDragStart: () => undefined,
+    onDragOver: () => undefined,
+    onDragEnd: () => undefined,
+    onDragCancel: () => undefined,
+  },
+  screenReaderInstructions: { draggable: INSTRUCTIONS },
 };
 
 const reducedMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -91,7 +114,10 @@ function Board({ deals }: { deals: DealRow[] }) {
   const laneNodes = useRef(new Map<StageKey, HTMLElement>());
 
   const byId = useMemo(() => new Map(deals.map((d) => [d.id, d])), [deals]);
-  const saved = useMemo(() => lanesOf(deals), [deals]);
+  const byIdRef = useRef(byId);
+  byIdRef.current = byId;
+  const lastLanes = useRef<Lanes | undefined>(undefined);
+  const saved = useMemo(() => (lastLanes.current = lanesOf(deals, lastLanes.current)), [deals]);
   const lanes = preview ?? saved;
   const columns = useMemo(() => toColumns(deals), [deals]);
   const open = openTotals(deals);
@@ -100,7 +126,7 @@ function Board({ deals }: { deals: DealRow[] }) {
     previewRef.current = next;
     setPreview(next);
   }, []);
-  const nameOf = (id: number) => byId.get(id)?.name ?? "The card";
+  const nameOf = useCallback((id: number) => byIdRef.current.get(id)?.name ?? "The card", []);
 
   const coordinates = useMemo(
     () =>
@@ -115,17 +141,14 @@ function Board({ deals }: { deals: DealRow[] }) {
         cardNode: (id) => document.querySelector<HTMLElement>(`[data-card-id="${id}"]`),
         laneNode: (stage) => laneNodes.current.get(stage) ?? null,
       }),
-    [byId, show],
+    [nameOf, show],
   );
 
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: coordinates,
-      keyboardCodes: { start: ["Space"], cancel: ["Escape"], end: ["Space", "Enter"] },
-      scrollBehavior: reducedMotion() ? "auto" : "smooth",
-    }),
+  const keyboardOptions = useMemo(
+    () => ({ coordinateGetter: coordinates, keyboardCodes: KEYBOARD_CODES, scrollBehavior: reducedMotion() ? ("auto" as const) : ("smooth" as const) }),
+    [coordinates],
   );
+  const sensors = useSensors(useSensor(PointerSensor, POINTER_OPTIONS), useSensor(KeyboardSensor, keyboardOptions));
 
   useEffect(() => {
     const landing = settling.current;
@@ -219,11 +242,14 @@ function Board({ deals }: { deals: DealRow[] }) {
     if (keyboardDrag.current) setMessage(say.dropped(name, describePlace(final!, place)));
   }
 
-  function moveFromMenu(deal: DealRow, stage: StageKey) {
+  const mutate = useRef(move.mutate);
+  mutate.current = move.mutate;
+  const moveFromMenu = useCallback((deal: DealRow, stage: StageKey) => {
     focusAfter.current = { id: deal.id, stage, menu: true };
-    move.mutate({ id: deal.id, name: deal.name, stage, index: 0 });
+    mutate.current({ id: deal.id, name: deal.name, stage, index: 0 });
     setMessage(say.movedFromMenu(deal.name, stageOf(stage).name));
-  }
+  }, []);
+  const wasDragged = useCallback(() => Date.now() - draggedAt.current < 300, []);
 
   const active = activeId !== null ? byId.get(activeId) : undefined;
   const overStage = active && preview ? findCard(preview, active.id)?.stage : undefined;
@@ -263,16 +289,7 @@ function Board({ deals }: { deals: DealRow[] }) {
         onDragMove={onDragMove}
         onDragEnd={({ active: a }: DragEndEvent) => a && finish(true)}
         onDragCancel={() => finish(false)}
-        accessibility={{
-          // The board says each step itself, below, from the lanes rather than the screen.
-          announcements: {
-            onDragStart: () => undefined,
-            onDragOver: () => undefined,
-            onDragEnd: () => undefined,
-            onDragCancel: () => undefined,
-          },
-          screenReaderInstructions: { draggable: INSTRUCTIONS },
-        }}
+        accessibility={ACCESSIBILITY}
       >
         <div className={styles.board} data-testid="board">
           {STAGES.map((s) => (
@@ -288,14 +305,7 @@ function Board({ deals }: { deals: DealRow[] }) {
               {lanes[s.key].map((id) => {
                 const deal = byId.get(id);
                 if (!deal) return null;
-                return (
-                  <DealCard
-                    key={id}
-                    deal={deal}
-                    onMove={(stage) => moveFromMenu(deal, stage)}
-                    wasDragged={() => Date.now() - draggedAt.current < 300}
-                  />
-                );
+                return <DealCard key={id} deal={deal} onMove={moveFromMenu} wasDragged={wasDragged} />;
               })}
             </Lane>
           ))}

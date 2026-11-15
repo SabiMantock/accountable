@@ -10,7 +10,7 @@
   font-weight: 500;
   transition: background-color var(--motion);
 }
-.option:hover { background: var(--lane); }
+.option:hover { background: var(--panel); }
 .option[aria-pressed="true"] { background: var(--ink); color: #fff; font-weight: 600; }
 .count { font-family: var(--font-mono); font-size: 13px; color: var(--ink-muted); }
 .option[aria-pressed="true"] .count { color: var(--sea-mist); }

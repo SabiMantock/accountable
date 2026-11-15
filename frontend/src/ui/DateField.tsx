@@ -3,7 +3,7 @@ import { Popover } from "radix-ui";
 import { useState } from "react";
 import { DayPicker } from "react-day-picker";
 import "react-day-picker/style.css";
-import { formatDate, isoDay, parseDay } from "../lib/format";
+import { formatDate, formatLongDate, isoDay, parseDay } from "../lib/format";
 import { Button } from "./Button";
 import { inputClass, type ControlProps } from "./Field";
 import styles from "./DateField.module.css";
@@ -49,6 +49,11 @@ export function DateField({ control, labelId, value, onChange, optional, placeho
             }}
             weekStartsOn={1}
             autoFocus
+            labels={{
+              // "Sunday, 15 Nov 2026": the app's own date format, with the visible day number in the name.
+              labelDayButton: (date, modifiers) =>
+                `${modifiers.today ? "Today, " : ""}${formatLongDate(date)}${modifiers.selected ? ", selected" : ""}`,
+            }}
           />
           {optional && value ? (
             <div className={styles.footer}>

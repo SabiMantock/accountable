@@ -1,6 +1,7 @@
 import { X } from "lucide-react";
 import { Dialog as Radix } from "radix-ui";
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
+import { rememberOpener } from "./returnFocus";
 import styles from "./Dialog.module.css";
 
 type Props = {
@@ -13,6 +14,7 @@ type Props = {
 
 /** A 520-pixel dialog. Radix keeps focus inside, closes on Escape and returns focus (A11Y-4). */
 export function Dialog({ open, onOpenChange, title, description, children }: Props) {
+  const giveBack = useRef<() => void>(() => {});
   return (
     <Radix.Root open={open} onOpenChange={onOpenChange}>
       <Radix.Portal>
@@ -20,6 +22,19 @@ export function Dialog({ open, onOpenChange, title, description, children }: Pro
         <Radix.Content
           className={styles.content}
           {...(description ? {} : { "aria-describedby": undefined })}
+          onOpenAutoFocus={(event) => {
+            giveBack.current = rememberOpener();
+            // Start in the first field, not on the Close button.
+            const first = (event.currentTarget as HTMLElement | null)?.querySelector<HTMLElement>("input, textarea, select");
+            if (first) {
+              event.preventDefault();
+              first.focus();
+            }
+          }}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            giveBack.current();
+          }}
           onEscapeKeyDown={(event) => {
             // An open picker takes Escape first: it closes the list and keeps the form open.
             if ((event.target as Element | null)?.closest?.("[data-combobox-open]")) event.preventDefault();
