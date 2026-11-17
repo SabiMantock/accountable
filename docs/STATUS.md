@@ -1,6 +1,6 @@
 # Status
 
-The MVP in `docs/plan.md` is built: all ten phases, with every test in the plan's Proof section written and passing.
+The MVP in `docs/changes/mvp/plan.md` is built: all ten phases, with every test in the plan's Proof section written and passing.
 
 ## Running Accountable
 
@@ -196,7 +196,19 @@ The branch reviewed again, uncommitted changes included, with style nits left ou
 
 `npm test` afterwards: 83 Vitest, 242 pytest and 137 Playwright tests, all passing.
 
+## Docs reorganized for future changes, 17 Nov 2026
+
+On the `harness` branch.
+
+- `docs/intent.md` and `docs/plan.md` moved to `docs/changes/mvp/`, unchanged. From now on each change has its own `docs/changes/<branch name>/` folder with its `intent.md` and `plan.md`.
+- `docs/spec.md` rewritten to describe the whole product as it stands today. It takes in the intent's problem statement, what Accountable is, who uses it and what isn't in it yet. Everything that made the intent the authority is gone, including the table that mapped requirements to the intent's success criteria. It also describes what was built beyond the old spec: everything in the list below except the `fsevents` warning, plus the test-only reset route, the port and browser settings, Downshift and react-day-picker, the drop rules from the reviews, the funnel and follow-up group edge cases, the not-found cases and the testing setup. The spec's concerns are now "Decisions and limits". All 79 requirement IDs are kept, and none were added.
+- `AGENTS.md`: read `docs/spec.md` first; read only the current change's folder; a change updates `docs/spec.md`.
+- `docs/REVIEW.md`: a pass that flags code `docs/spec.md` doesn't describe, and "the change's plan.md" in place of "plan.md".
+- Code: one test changed, at the user's choice. `test_every_spec_requirement_is_traced_in_a_plan` in `backend/tests/test_code_and_docs.py` opened `docs/plan.md` by a fixed path and failed after the move (FileNotFoundError). It now accepts an ID traced in any `docs/changes/*/plan.md`, so a later change's new IDs can be traced in its own plan. Checked that it still fails on an untraced ID.
+
 ## Differences from the spec and plan, for review
+
+Since 17 Nov 2026, `docs/spec.md` describes each of these except the `fsevents` warning, so they're now differences from the MVP's plan only.
 
 - `--ink-muted-on-lane` (`#4A6670`), a token the spec's color table doesn't have, for muted text on the lane grey.
 - Short optional text fields have a 200-character limit and websites 2,000; the spec gives no limit.

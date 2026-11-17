@@ -35,13 +35,16 @@ def test_no_module_imports_what_it_doesnt_use():
     assert found == {}
 
 
-def test_every_spec_requirement_is_traced_in_the_plan():
-    """The check in plan.md's Traceability section, run every time."""
+def test_every_spec_requirement_is_traced_in_a_plan():
+    """Every requirement ID in spec.md has a row in the Traceability table of the plan
+    for the change that added it, in docs/changes/<branch name>/plan.md."""
     spec = (ROOT / "docs" / "spec.md").read_text()
-    plan = (ROOT / "docs" / "plan.md").read_text()
+    plans = sorted((ROOT / "docs" / "changes").glob("*/plan.md"))
+    assert plans, "no docs/changes/*/plan.md found"
+    traced = "\n".join(plan.read_text() for plan in plans)
     ids = sorted(set(re.findall(r"\*\*([A-Z0-9]+-[0-9]+)\*\*", spec)))
     assert len(ids) >= 79
-    assert [i for i in ids if f"| {i} |" not in plan] == []
+    assert [i for i in ids if f"| {i} |" not in traced] == []
 
 
 def test_every_tool_the_coding_agent_runs_names_its_version():
