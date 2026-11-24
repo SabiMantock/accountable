@@ -206,6 +206,14 @@ On the `harness` branch.
 - `docs/REVIEW.md`: a pass that flags code `docs/spec.md` doesn't describe, and "the change's plan.md" in place of "plan.md".
 - Code: one test changed, at the user's choice. `test_every_spec_requirement_is_traced_in_a_plan` in `backend/tests/test_code_and_docs.py` opened `docs/plan.md` by a fixed path and failed after the move (FileNotFoundError). It now accepts an ID traced in any `docs/changes/*/plan.md`, so a later change's new IDs can be traced in its own plan. Checked that it still fails on an untraced ID.
 
+## Code standards linked, 24 Nov 2026
+
+On the `harness` branch.
+
+- `AGENTS.md` points to `docs/STANDARDS.md`, and `docs/REVIEW.md` has a pass that checks each change against it. `docs/STANDARDS.md` is the user's own and wasn't changed.
+
+`npm test` afterwards: 83 Vitest, 242 pytest and 137 Playwright tests, all passing.
+
 ## Differences from the spec and plan, for review
 
 Since 17 Nov 2026, `docs/spec.md` describes each of these except the `fsevents` warning, so they're now differences from the MVP's plan only.
