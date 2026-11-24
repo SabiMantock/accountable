@@ -32,6 +32,11 @@ It takes about 3 minutes. `npm run check:quick` runs the same checks without the
 
 Fix what the checks find. Don't weaken a rule, turn one off for a line or a file, or lower the coverage. If a rule doesn't suit the project, ask the user first.
 
+## Hooks
+
+- Before each commit, lefthook (`lefthook.yml`) formats the staged files, then runs lint, types and gitleaks, without the tests
+- Claude Code's hooks are in `.claude/settings.json`: `npm run check:quick` runs when a turn ends, and a failure comes back once to be fixed; and edits to `.env` are blocked. Only the user edits `.env`
+
 ## Testing
 
 `npm test` runs every suite in turn, even when an earlier one fails, then prints a summary and exits 1 if any test failed or if the unit tests cover less than 80% of the frontend or of the backend:

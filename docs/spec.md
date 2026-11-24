@@ -266,6 +266,8 @@ package.json        npm scripts, with frontend/ as a workspace
 scripts/dev.mjs     starts both servers and opens the browser
 scripts/test.mjs    runs the three test suites in turn
 scripts/check.mjs   runs every check in turn, the tests included
+lefthook.yml        the pre-commit hook
+.claude/hooks/      Claude Code's hooks
 frontend/           React 19, Vite 8 and TypeScript 7
   src/features/     one folder per area: its pages, forms, data hooks and logic
   src/ui/           generic pieces that know nothing about deals or contacts
@@ -328,7 +330,7 @@ Popular, well-supported libraries, as `TECH_STACK.md` asks.
 | Icons | Lucide (`lucide-react`) |
 | Fonts, served locally | Fontsource: `@fontsource-variable/instrument-sans`, `@fontsource/instrument-serif`, `@fontsource-variable/jetbrains-mono` |
 | Backend | FastAPI, Pydantic, SQLAlchemy Core, Uvicorn |
-| Checks | Prettier; ESLint with typescript-eslint, react-hooks and jsx-a11y; ruff; ty; gitleaks |
+| Checks | lefthook; Prettier; ESLint with typescript-eslint, react-hooks and jsx-a11y; ruff; ty; gitleaks |
 | Tests | Vitest with Testing Library, jsdom and V8 coverage; pytest with pytest-cov, `time-machine` (fixed dates and time zones) and `httpx2` (for FastAPI's TestClient); Playwright Test with `@axe-core/playwright` |
 
 Styling is plain CSS: design tokens as CSS custom properties in one file, and a CSS module per component. No CSS framework.
@@ -619,6 +621,12 @@ A **large set** (300 organizations, 300 contacts, 300 deals and 2,000 activities
 - **Tests:** `npm test`, above.
 
 No rule is switched off, for the whole repo or for a line.
+
+Hooks run some of them by themselves:
+
+- **Before each commit**, lefthook formats the staged files and stages the result, then runs ESLint and ruff check on them, tsc and ty over everything, and gitleaks on what's staged. No tests, so it takes a few seconds. `npm install` sets it up.
+- **When Claude Code finishes a turn**, `npm run check:quick` runs. If it fails, the turn goes on once with the failed checks' output, and then may end whatever the result.
+- **When Claude Code is about to edit `.env`**, with a file tool or a shell command that names it, the edit is blocked. A command that hides the name isn't seen.
 
 ## Mockups
 

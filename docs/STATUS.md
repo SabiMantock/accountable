@@ -245,6 +245,16 @@ Noticed while writing the tests and not fixed. Only the first is confirmed in Ch
 
 `npm run check` afterwards: all nine checks pass, with 446 Vitest, 242 pytest and 137 Playwright tests.
 
+## Hooks, 24 Nov 2026
+
+On the `harness` branch. A lefthook pre-commit hook and two Claude Code hooks; `docs/spec.md` (Checks) says what each does. `package.json` allows lefthook's install script, which puts the git hook in place on `npm install`.
+
+Tested:
+
+- **Pre-commit:** real commits in a scratch clone. Badly formatted TypeScript and Python were committed formatted, in about 2 seconds, and a partly staged file kept its unstaged part out of the commit. An ESLint error, a ruff error, a type error in each language, deleting a file others import, a secret and a force-added `.env` were each refused. A failing test wasn't. A fresh `npm ci` installs the hook, and outside a git repo `npm ci` still succeeds.
+- **Stop hook:** run directly with a clean copy (exit 0), three planted problems (exit 2, with each one's file and error) and `stop_hook_active` (exit 0). Then real `claude -p` sessions: one was blocked, fixed the formatting and stopped; one, told to change nothing, was blocked once and then stopped.
+- **`.env` hook:** 72 calls, 47 that must be blocked and 25 that mustn't, all as they should be. Live, it blocked a Write and a Bash command in the session that added it, and a Bash command in a `claude -p` session.
+
 ## Differences from the spec and plan, for review
 
 Since 17 Nov 2026, `docs/spec.md` describes each of these except the `fsevents` warning, so they're now differences from the MVP's plan only.
