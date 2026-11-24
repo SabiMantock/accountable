@@ -36,7 +36,11 @@ export function useOrganizations() {
 }
 
 export function useOrganization(id: number) {
-  return useQuery({ queryKey: organizationKeys.one(id), queryFn: () => api<Organization>(`/organizations/${id}`), enabled: !Number.isNaN(id) });
+  return useQuery({
+    queryKey: organizationKeys.one(id),
+    queryFn: () => api<Organization>(`/organizations/${id}`),
+    enabled: !Number.isNaN(id),
+  });
 }
 
 export function useCreateOrganization() {

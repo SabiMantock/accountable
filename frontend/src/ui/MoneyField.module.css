@@ -1,1 +1,4 @@
-.money { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.money {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}

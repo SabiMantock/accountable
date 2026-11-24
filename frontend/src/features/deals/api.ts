@@ -52,7 +52,11 @@ export function useDeal(id: number) {
 }
 
 export function useDealTimeline(id: number) {
-  return useQuery({ queryKey: dealKeys.timeline(id), queryFn: () => api<TimelineEntry[]>(`/deals/${id}/timeline`), enabled: !Number.isNaN(id) });
+  return useQuery({
+    queryKey: dealKeys.timeline(id),
+    queryFn: () => api<TimelineEntry[]>(`/deals/${id}/timeline`),
+    enabled: !Number.isNaN(id),
+  });
 }
 
 export function useCreateDeal() {

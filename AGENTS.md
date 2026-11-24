@@ -18,9 +18,23 @@ Read `docs/spec.md` first. It describes the whole product as it stands today, an
 - Read only the current change's folder, the one named after the branch you're on (`git branch --show-current`). The other folders are a record of past changes: don't read them, and don't treat them as a description of the product. If the branch has no folder, work from `docs/spec.md` and the request.
 - A change updates `docs/spec.md` so it describes the product as it will be once the change is merged.
 
+## Checks
+
+Run `npm run check` from the repo root before you say a piece of work is done. It runs every check in turn, even when an earlier one fails, then prints a summary and exits 1 if any failed:
+
+1. Formatting: Prettier for `frontend/`, ruff format for `backend/` (`npm run format` fixes both)
+2. Linting: ESLint for `frontend/`, with warnings counted as failures, and ruff check for `backend/`. A function's cyclomatic complexity is at most 15
+3. Types: tsc for `frontend/`, ty for `backend/`
+4. Secrets: gitleaks over the git history and over the files on disk. Only the git-ignored `.env` may hold secrets
+5. `npm test`
+
+It takes about 3 minutes. `npm run check:quick` runs the same checks without the end-to-end tests, for while you're working.
+
+Fix what the checks find. Don't weaken a rule, turn one off for a line or a file, or lower the coverage. If a rule doesn't suit the project, ask the user first.
+
 ## Testing
 
-Run `npm test` from the repo root before you say a piece of work is done. It runs every suite in turn, even when an earlier one fails, then prints a summary and exits 1 if any test failed:
+`npm test` runs every suite in turn, even when an earlier one fails, then prints a summary and exits 1 if any test failed or if the unit tests cover less than 80% of the frontend or of the backend:
 
 1. Frontend unit tests: Vitest (`npm run test:unit`)
 2. Backend unit tests: pytest (`npm run test:backend`)

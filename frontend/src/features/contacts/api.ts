@@ -48,11 +48,19 @@ export function useContacts() {
 }
 
 export function useContact(id: number) {
-  return useQuery({ queryKey: contactKeys.one(id), queryFn: () => api<Contact>(`/contacts/${id}`), enabled: !Number.isNaN(id) });
+  return useQuery({
+    queryKey: contactKeys.one(id),
+    queryFn: () => api<Contact>(`/contacts/${id}`),
+    enabled: !Number.isNaN(id),
+  });
 }
 
 export function useContactTimeline(id: number) {
-  return useQuery({ queryKey: contactKeys.timeline(id), queryFn: () => api<TimelineEntry[]>(`/contacts/${id}/timeline`), enabled: !Number.isNaN(id) });
+  return useQuery({
+    queryKey: contactKeys.timeline(id),
+    queryFn: () => api<TimelineEntry[]>(`/contacts/${id}/timeline`),
+    enabled: !Number.isNaN(id),
+  });
 }
 
 export function useCreateContact() {

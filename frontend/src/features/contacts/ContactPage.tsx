@@ -63,8 +63,18 @@ function ContactView({ contact, timeline }: { contact: Contact; timeline: Timeli
               />
             ),
           },
-          { label: "Email", value: contact.email ? <a href={`mailto:${contact.email}`}>{contact.email}</a> : <NotSet /> },
-          { label: "Phone", value: contact.phone ? <a href={`tel:${contact.phone.replace(/[^\d+]/g, "")}`}>{contact.phone}</a> : <NotSet /> },
+          {
+            label: "Email",
+            value: contact.email ? <a href={`mailto:${contact.email}`}>{contact.email}</a> : <NotSet />,
+          },
+          {
+            label: "Phone",
+            value: contact.phone ? (
+              <a href={`tel:${contact.phone.replace(/[^\d+]/g, "")}`}>{contact.phone}</a>
+            ) : (
+              <NotSet />
+            ),
+          },
         ]}
         actions={
           <>
@@ -80,19 +90,32 @@ function ContactView({ contact, timeline }: { contact: Contact; timeline: Timeli
 
       <div className={layout.columns}>
         <Panel className={layout.main} aria-labelledby="contact-timeline">
-          <PanelHeading id="contact-timeline" title="Timeline" sub="Everything that has happened with them and their deals, newest first" />
+          <PanelHeading
+            id="contact-timeline"
+            title="Timeline"
+            sub="Everything that has happened with them and their deals, newest first"
+          />
           <ActivityForm target={{ contact_id: contact.id }} />
           <Timeline entries={timeline} emptyMessage="Nothing logged yet." />
         </Panel>
         <div className={layout.side}>
           <Panel aria-labelledby="contact-deals">
-            <PanelHeading id="contact-deals" title="Deals" sub={`${plural(contact.deals.length, "deal", "deals")} where they're the main contact`} />
+            <PanelHeading
+              id="contact-deals"
+              title="Deals"
+              sub={`${plural(contact.deals.length, "deal", "deals")} where they're the main contact`}
+            />
             <DealList deals={contact.deals} empty="No deals yet." />
           </Panel>
         </div>
       </div>
 
-      <ContactFormDialog open={editing} onOpenChange={setEditing} contact={contact} onSaved={(c) => saved(c.name, `/contacts/${c.id}`, false)} />
+      <ContactFormDialog
+        open={editing}
+        onOpenChange={setEditing}
+        contact={contact}
+        onSaved={(c) => saved(c.name, `/contacts/${c.id}`, false)}
+      />
       {remover.dialog}
     </div>
   );

@@ -9,4 +9,7 @@
   border-radius: var(--r-panel);
   background: var(--panel);
 }
-.title { font-size: 22px; font-weight: 600; }
+.title {
+  font-size: 22px;
+  font-weight: 600;
+}

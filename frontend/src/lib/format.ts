@@ -31,7 +31,12 @@ export function looksLikeDollars(text: string): boolean {
  */
 export function parseMoney(text: string): number | null {
   if (!looksLikeDollars(text)) return null;
-  const value = Number(text.trim().replace(/^\$\s*/, "").replaceAll(",", ""));
+  const value = Number(
+    text
+      .trim()
+      .replace(/^\$\s*/, "")
+      .replaceAll(",", ""),
+  );
   return Number.isSafeInteger(value) ? value : null;
 }
 

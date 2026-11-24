@@ -5,9 +5,12 @@ import {
   formatLongDate,
   formatMonth,
   money,
+  isoDay,
   moneyShort,
   parseMoney,
+  percent,
   plural,
+  todayIso,
 } from "./format";
 
 const originalTz = process.env.TZ;
@@ -22,6 +25,8 @@ describe("money", () => {
     expect(money(1234567)).toBe("$1,234,567");
     expect(money(292570.4)).toBe("$292,570");
     expect(money(150.5)).toBe("$151");
+    expect(money(-48000)).toBe("-$48,000");
+    expect(money(-0.4)).toBe("$0");
   });
 
   it("shortens for chart axes", () => {
@@ -77,6 +82,28 @@ describe("dates", () => {
       expect(formatDate("2027-01-01"), tz).toBe("1 Jan 2027");
       expect(formatLongDate("2026-11-15"), tz).toBe("Sunday, 15 Nov 2026");
     }
+  });
+});
+
+describe("dates given as a Date", () => {
+  it("reads the same as a date from the backend", () => {
+    const evening = new Date(2026, 10, 14, 15, 30);
+    expect(formatDate(evening)).toBe("14 Nov 2026");
+    expect(formatDateTime(evening)).toBe("14 Nov 2026, 15:30");
+    expect(formatLongDate(evening)).toBe("Saturday, 14 Nov 2026");
+  });
+
+  it("gives the local day, whatever the time", () => {
+    expect(isoDay(new Date(2026, 10, 14, 0, 1))).toBe("2026-11-14");
+    expect(isoDay(new Date(2026, 10, 14, 23, 59))).toBe("2026-11-14");
+    expect(isoDay(new Date(`${todayIso()}T12:00:00`))).toBe(todayIso());
+  });
+});
+
+describe("percent", () => {
+  it("is a whole number", () => {
+    expect(percent(66.67)).toBe("67%");
+    expect(percent(0)).toBe("0%");
   });
 });
 

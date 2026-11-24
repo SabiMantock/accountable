@@ -22,9 +22,20 @@ import styles from "./DealsPage.module.css";
 
 const COLUMNS: Column<DealRow>[] = [
   { id: "name", header: "Name", value: (d) => d.name, cell: (d) => <Link to={`/deals/${d.id}`}>{d.name}</Link> },
-  { id: "stage", header: "Stage", value: (d) => STAGE_KEYS.indexOf(d.stage), cell: (d) => <StageBadge stage={d.stage} /> },
+  {
+    id: "stage",
+    header: "Stage",
+    value: (d) => STAGE_KEYS.indexOf(d.stage),
+    cell: (d) => <StageBadge stage={d.stage} />,
+  },
   { id: "value", header: "Value", value: (d) => d.value, cell: (d) => money(d.value), numeric: true },
-  { id: "probability", header: "Probability", value: (d) => d.probability, cell: (d) => percent(d.probability), numeric: true },
+  {
+    id: "probability",
+    header: "Probability",
+    value: (d) => d.probability,
+    cell: (d) => percent(d.probability),
+    numeric: true,
+  },
   {
     id: "expected",
     header: "Expected revenue",
@@ -49,14 +60,20 @@ const COLUMNS: Column<DealRow>[] = [
     header: "Organization",
     value: (d) => d.organization_name,
     cell: (d) => (
-      <RecordLink to={d.organization_id ? `/organizations/${d.organization_id}` : null} name={d.organization_name} missing="No organization" />
+      <RecordLink
+        to={d.organization_id ? `/organizations/${d.organization_id}` : null}
+        name={d.organization_name}
+        missing="No organization"
+      />
     ),
   },
   {
     id: "contact",
     header: "Main contact",
     value: (d) => d.contact_name,
-    cell: (d) => <RecordLink to={d.contact_id ? `/contacts/${d.contact_id}` : null} name={d.contact_name} missing="No contact" />,
+    cell: (d) => (
+      <RecordLink to={d.contact_id ? `/contacts/${d.contact_id}` : null} name={d.contact_name} missing="No contact" />
+    ),
   },
 ];
 const searchFields = (d: DealRow) => [d.name, d.organization_name, d.contact_name];

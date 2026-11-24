@@ -19,7 +19,12 @@ def _unused_imports(source: str) -> list[str]:
                 imported[alias.asname or alias.name] = node.lineno
     used = {node.id for node in ast.walk(tree) if isinstance(node, ast.Name)}
     # Names used only inside string annotations still count.
-    used |= {name for node in ast.walk(tree) if isinstance(node, ast.Constant) and isinstance(node.value, str) for name in re.findall(r"\w+", node.value)}
+    used |= {
+        name
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Constant) and isinstance(node.value, str)
+        for name in re.findall(r"\w+", node.value)
+    }
     return [f"line {line}: {name}" for name, line in imported.items() if name not in used]
 
 

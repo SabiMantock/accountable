@@ -45,7 +45,10 @@ export function orNull(text: string): string | null {
 }
 
 /** Only the fields the user changed, for an edit (risk 9 in the plan). */
-export function changedOnly<T extends Record<string, unknown>>(values: T, dirty: Partial<Record<keyof T, unknown>>): Partial<T> {
+export function changedOnly<T extends Record<string, unknown>>(
+  values: T,
+  dirty: Partial<Record<keyof T, unknown>>,
+): Partial<T> {
   return Object.fromEntries(Object.entries(values).filter(([key]) => dirty[key as keyof T])) as Partial<T>;
 }
 
@@ -61,7 +64,9 @@ export function showServerErrors<T extends FieldValues>(
   rename: Record<string, Path<T>> = {},
 ): string | null {
   if (!(error instanceof FieldErrorsError)) return errorMessage(error);
-  const errors = Object.fromEntries(Object.entries(error.errors).map(([key, message]) => [rename[key] ?? key, message]));
+  const errors = Object.fromEntries(
+    Object.entries(error.errors).map(([key, message]) => [rename[key] ?? key, message]),
+  );
   let focused = false;
   for (const field of fieldsInOrder) {
     const message = errors[field];

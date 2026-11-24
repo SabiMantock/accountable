@@ -32,12 +32,22 @@ def test_empty_database_gives_zeros_and_empty_lists(client, today):
     assert data["open"] == {"count": 0, "value": 0, "expected": 0, "late": 0}
     assert data["won_this_month"] == {"month": "2026-11", "count": 0, "value": 0}
     assert data["won_last_month"] == {"month": "2026-10", "count": 0, "value": 0}
-    assert data["follow_up_counts"] == {"overdue": 0, "today": 0, "next_7_days": 0, "later": 0, "upcoming": 0, "open": 0}
+    assert data["follow_up_counts"] == {
+        "overdue": 0,
+        "today": 0,
+        "next_7_days": 0,
+        "later": 0,
+        "upcoming": 0,
+        "open": 0,
+    }
     assert len(data["months"]) == 12
     assert all(m["won_value"] == 0 and m["won_count"] == 0 and m["lost_count"] == 0 for m in data["months"])
     assert [(f["stage"], f["count"], f["value"], f["carried_on"]) for f in data["funnel"]] == [
-        ("new", 0, 0, None), ("qualified", 0, 0, None), ("proposal", 0, 0, None),
-        ("negotiation", 0, 0, None), ("won", 0, 0, None),
+        ("new", 0, 0, None),
+        ("qualified", 0, 0, None),
+        ("proposal", 0, 0, None),
+        ("negotiation", 0, 0, None),
+        ("won", 0, 0, None),
     ]
     assert data["follow_ups"] == [] and data["recent"] == []
 
@@ -78,8 +88,18 @@ def test_the_charts_cover_12_months_ending_with_this_one(client, make, today):
     data = dash(client)
     months = {m["month"]: m for m in data["months"]}
     assert [m["month"] for m in data["months"]] == [
-        "2025-12", "2026-01", "2026-02", "2026-03", "2026-04", "2026-05",
-        "2026-06", "2026-07", "2026-08", "2026-09", "2026-10", "2026-11",
+        "2025-12",
+        "2026-01",
+        "2026-02",
+        "2026-03",
+        "2026-04",
+        "2026-05",
+        "2026-06",
+        "2026-07",
+        "2026-08",
+        "2026-09",
+        "2026-10",
+        "2026-11",
     ]
     assert months["2025-12"] == {"month": "2025-12", "won_value": 2000, "won_count": 1, "lost_count": 0}
     assert months["2026-05"] == {"month": "2026-05", "won_value": 7000, "won_count": 2, "lost_count": 1}
@@ -145,7 +165,9 @@ def test_follow_up_groups(client, make, today):
         "In eight days": "2026-11-23",
     }
     for i, (text, due) in enumerate(cases.items()):
-        make.activity(description=text, follow_up_date=due, **({"contact_id": ana["id"]} if i % 2 else {"deal_id": deal["id"]}))
+        make.activity(
+            description=text, follow_up_date=due, **({"contact_id": ana["id"]} if i % 2 else {"deal_id": deal["id"]})
+        )
     make.activity(description="Done already", contact_id=ana["id"], follow_up_date="2026-11-10", done=True)
     make.activity(description="No follow-up", contact_id=ana["id"])
 
@@ -159,8 +181,15 @@ def test_follow_up_groups(client, make, today):
         "In seven days": ("next_7_days", 0),
         "In eight days": ("later", 0),
     }
-    assert [f["description"] for f in data["follow_ups"]][0] == "Three days late"
-    assert data["follow_up_counts"] == {"overdue": 2, "today": 1, "next_7_days": 2, "later": 1, "upcoming": 3, "open": 6}
+    assert data["follow_ups"][0]["description"] == "Three days late"
+    assert data["follow_up_counts"] == {
+        "overdue": 2,
+        "today": 1,
+        "next_7_days": 2,
+        "later": 1,
+        "upcoming": 3,
+        "open": 6,
+    }
     first = data["follow_ups"][0]
     assert first["deal"] == {"id": deal["id"], "name": "Acme renewal"} and first["contact"] is None
     second = data["follow_ups"][1]
@@ -170,7 +199,9 @@ def test_follow_up_groups(client, make, today):
 def test_recent_activity_is_the_10_latest_that_have_happened(client, make, today):
     ana = make.contact("Ana Ruiz")
     for hour in range(1, 12):
-        make.activity(contact_id=ana["id"], description=f"At {hour:02d}:00", occurred_at=f"2026-11-15T{hour:02d}:00:00Z")
+        make.activity(
+            contact_id=ana["id"], description=f"At {hour:02d}:00", occurred_at=f"2026-11-15T{hour:02d}:00:00Z"
+        )
     make.activity(contact_id=ana["id"], description="In the future", occurred_at="2026-11-15T18:00:00Z")
     deal = make.deal("Acme renewal")
     move(client, deal, "proposal")  # at 12:00, the travel time

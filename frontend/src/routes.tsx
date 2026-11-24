@@ -1,4 +1,4 @@
-import { createBrowserRouter } from "react-router";
+import type { RouteObject } from "react-router";
 import { ContactPage } from "./features/contacts/ContactPage";
 import { ContactsPage } from "./features/contacts/ContactsPage";
 import { DashboardPage } from "./features/dashboard/DashboardPage";
@@ -10,7 +10,7 @@ import { PipelinePage } from "./features/pipeline/PipelinePage";
 import { Layout } from "./ui/Layout";
 import { NotFound } from "./ui/NotFound";
 
-export const router = createBrowserRouter([
+export const routes: RouteObject[] = [
   {
     element: <Layout />,
     children: [
@@ -25,4 +25,4 @@ export const router = createBrowserRouter([
       { path: "*", element: <NotFound /> },
     ],
   },
-]);
+];

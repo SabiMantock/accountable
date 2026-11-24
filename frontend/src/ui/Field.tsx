@@ -30,7 +30,10 @@ export function Field({ label, required, error, hint, children }: Props) {
         {label}
         {required ? <span className={styles.required}>Required</span> : null}
       </label>
-      {children({ id, "aria-invalid": Boolean(error), "aria-describedby": describedBy, "aria-required": required || undefined }, labelId)}
+      {children(
+        { id, "aria-invalid": Boolean(error), "aria-describedby": describedBy, "aria-required": required || undefined },
+        labelId,
+      )}
       {hint ? (
         <div className={styles.hint} id={hintId}>
           {hint}

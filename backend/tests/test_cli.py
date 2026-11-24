@@ -5,9 +5,9 @@ import subprocess
 import sys
 import threading
 from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
+from fastapi import Request
 from sqlalchemy import func, insert, select
 
 from backend.crm.tables import ALL_TABLES, organizations
@@ -19,6 +19,7 @@ from backend.tests.helpers import local_client
 def run_cli(db: Path, command: str, answer: str) -> subprocess.CompletedProcess:
     return subprocess.run(
         [sys.executable, "-m", "backend.cli", command],
+        check=False,
         input=answer,
         capture_output=True,
         text=True,
@@ -100,7 +101,7 @@ def test_both_work_with_the_app_running(app, db, client):
 
 def test_seed_waits_for_a_save_the_app_is_making(app, db):
     """Plan risk 10: the command waits its turn instead of failing with "database is locked"."""
-    saving = get_conn(SimpleNamespace(app=app, method="POST"))
+    saving = get_conn(Request({"type": "http", "app": app, "method": "POST"}))
     conn = next(saving)
     conn.execute(insert(organizations).values(name="Saved just before"))
     threading.Timer(1.0, lambda: next(saving, None)).start()  # the save finishes a second in
@@ -117,14 +118,21 @@ def test_the_app_saves_while_seed_is_running(app, db):
         own = client.get("/api/organizations").json()[0]["id"]
         seed = subprocess.Popen(
             [sys.executable, "-m", "backend.cli", "seed"],
-            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-            cwd=ROOT, env={**os.environ, "ACCOUNTABLE_DB": str(db)},
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            cwd=ROOT,
+            env={**os.environ, "ACCOUNTABLE_DB": str(db)},
         )
+        assert seed.stdin and seed.stderr
         seed.stdin.write("yes\n")
         seed.stdin.close()
         statuses = []
         while seed.poll() is None:
-            statuses.append(client.patch(f"/api/organizations/{own}", json={"industry": f"Edit {len(statuses)}"}).status_code)
+            statuses.append(
+                client.patch(f"/api/organizations/{own}", json={"industry": f"Edit {len(statuses)}"}).status_code
+            )
         assert seed.wait(60) == 0, seed.stderr.read()
     assert 500 not in statuses
     assert set(statuses) == {200, 404}, "the edits ran before, during and after the seed"

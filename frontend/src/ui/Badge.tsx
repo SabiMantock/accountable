@@ -16,10 +16,24 @@ export function statusName(key: ContactStatus): string {
 }
 
 /** A tint, Midnight text and a dot in the full color, such as "● Proposal". */
-export function Badge({ color, tint, children, ring }: { color: string; tint: string; children: ReactNode; ring?: boolean }) {
+export function Badge({
+  color,
+  tint,
+  children,
+  ring,
+}: {
+  color: string;
+  tint: string;
+  children: ReactNode;
+  ring?: boolean;
+}) {
   return (
     <span className={styles.badge} style={{ background: tint }}>
-      <span className={[styles.dot, ring ? styles.ring : ""].join(" ")} style={{ background: color }} aria-hidden="true" />
+      <span
+        className={[styles.dot, ring ? styles.ring : ""].join(" ")}
+        style={{ background: color }}
+        aria-hidden="true"
+      />
       {children}
     </span>
   );

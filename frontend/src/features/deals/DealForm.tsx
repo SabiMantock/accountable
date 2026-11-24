@@ -12,7 +12,7 @@ import { MoneyField } from "../../ui/MoneyField";
 import { useContacts } from "../contacts/api";
 import { useOrganizations } from "../organizations/api";
 import { useCreateDeal, useUpdateDeal, type Deal, type DealRow } from "./api";
-import { dealEdit, stage as stageOf, stageAutofill, STAGES, type StageKey } from "./stages";
+import { dealEdit, stageAutofill, STAGES, type StageKey } from "./stages";
 import styles from "./DealForm.module.css";
 
 type Values = {
@@ -52,55 +52,100 @@ export function DealFormDialog({ open, onOpenChange, deal, defaults, onSaved }: 
   );
 }
 
-function DealForm({ deal, defaults, onCancel, onSaved }: Omit<Props, "open" | "onOpenChange"> & { onCancel: () => void }) {
-  const create = useCreateDeal();
-  const update = useUpdateDeal(deal?.id ?? 0);
-  const organizations = useOrganizations();
+function startValues(deal?: DealRow, defaults: DealDefaults = {}): Values {
+  if (deal) {
+    return {
+      name: deal.name,
+      stage: deal.stage,
+      value: deal.value.toLocaleString("en-US"),
+      probability: String(deal.probability),
+      close_date: deal.close_date,
+      organization_id: deal.organization_id,
+      contact_id: deal.contact_id,
+    };
+  }
+  const stage = defaults.stage ?? "new";
+  const fill = stageAutofill(stage);
+  return {
+    name: "",
+    stage,
+    value: "",
+    probability: String(fill.probability),
+    close_date: fill.close_date ?? null,
+    organization_id: defaults.organization_id ?? null,
+    contact_id: defaults.contact_id ?? null,
+  };
+}
+
+function saveBody(values: Values) {
+  return {
+    name: values.name.trim(),
+    stage: values.stage,
+    value: parseMoney(values.value)!,
+    probability: Number(values.probability),
+    close_date: values.close_date,
+    organization_id: values.organization_id,
+    contact_id: values.contact_id,
+  };
+}
+
+/** Value times probability as typed, or $0 until both can be read. */
+function expectedText(valueText: string, probabilityText: string): string {
+  const value = parseMoney(valueText);
+  if (value === null || check.probability(probabilityText) !== true) return "$0";
+  return money((value * Number(probabilityText)) / 100);
+}
+
+/** The chosen organization's contacts first, then everyone else. */
+function useContactOptions(organizationId: number | null) {
   const contacts = useContacts();
-  const [formError, setFormError] = useState<string | null>(null);
-  const startStage = deal?.stage ?? defaults?.stage ?? "new";
-
-  const { register, control, handleSubmit, setError, setValue, getValues, formState } = useForm<Values>({
-    defaultValues: {
-      name: deal?.name ?? "",
-      stage: startStage,
-      value: deal ? deal.value.toLocaleString("en-US") : "",
-      probability: String(deal?.probability ?? stageOf(startStage).probability),
-      close_date: deal ? deal.close_date : (stageAutofill(startStage).close_date ?? null),
-      organization_id: deal ? deal.organization_id : (defaults?.organization_id ?? null),
-      contact_id: deal ? deal.contact_id : (defaults?.contact_id ?? null),
-    },
-  });
-  // Read during render: formState is a proxy that only tracks what render reads.
-  const { errors, isSubmitting, dirtyFields } = formState;
-  const [valueText, probabilityText, organizationId] = useWatch({ control, name: ["value", "probability", "organization_id"] });
-
-  const orgOptions = useMemo(() => (organizations.data ?? []).map((o) => ({ id: o.id, label: o.name })), [organizations.data]);
-  // The chosen organization's contacts first, then everyone else.
-  const contactOptions = useMemo(() => {
-    const all = (contacts.data ?? []).map((c) => ({ id: c.id, label: c.name, hint: c.organization_name ?? undefined, org: c.organization_id }));
+  return useMemo(() => {
+    const all = (contacts.data ?? []).map((c) => ({
+      id: c.id,
+      label: c.name,
+      hint: c.organization_name ?? undefined,
+      org: c.organization_id,
+    }));
     const first = all.filter((c) => organizationId !== null && c.org === organizationId);
     const rest = all.filter((c) => organizationId === null || c.org !== organizationId);
     return [...first, ...rest];
   }, [contacts.data, organizationId]);
+}
 
-  const value = parseMoney(valueText);
-  const probability = check.probability(probabilityText) === true ? Number(probabilityText) : null;
-  const expected = value !== null && probability !== null ? money((value * probability) / 100) : "$0";
+function DealForm({
+  deal,
+  defaults,
+  onCancel,
+  onSaved,
+}: Omit<Props, "open" | "onOpenChange"> & { onCancel: () => void }) {
+  const create = useCreateDeal();
+  const update = useUpdateDeal(deal?.id ?? 0);
+  const organizations = useOrganizations();
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const { register, control, handleSubmit, setError, setValue, getValues, formState } = useForm<Values>({
+    defaultValues: startValues(deal, defaults),
+  });
+  // Read during render: formState is a proxy that only tracks what render reads.
+  const { errors, isSubmitting, dirtyFields } = formState;
+  const [valueText, probabilityText, organizationId] = useWatch({
+    control,
+    name: ["value", "probability", "organization_id"],
+  });
+
+  const orgOptions = useMemo(
+    () => (organizations.data ?? []).map((o) => ({ id: o.id, label: o.name })),
+    [organizations.data],
+  );
+  const contactOptions = useContactOptions(organizationId);
 
   const submit = handleSubmit(async (values) => {
     setFormError(null);
-    const body = {
-      name: values.name.trim(),
-      stage: values.stage,
-      value: parseMoney(values.value)!,
-      probability: Number(values.probability),
-      close_date: values.close_date,
-      organization_id: values.organization_id,
-      contact_id: values.contact_id,
-    };
+    const body = saveBody(values);
     try {
-      const saved = deal ? await update.mutateAsync(dealEdit(body, changedOnly(body, dirtyFields), deal)) : await create.mutateAsync(body);
+      const saved = deal
+        ? await update.mutateAsync(dealEdit(body, changedOnly(body, dirtyFields), deal))
+        : await create.mutateAsync(body);
       onSaved?.(saved, !deal);
     } catch (error) {
       setFormError(showServerErrors(error, setError, FIELDS));
@@ -111,7 +156,9 @@ function DealForm({ deal, defaults, onCancel, onSaved }: Omit<Props, "open" | "o
     <form onSubmit={submit} noValidate>
       <FormError message={formError} />
       <Field label="Name" required error={errors.name?.message}>
-        {(p) => <input className={inputClass} autoComplete="off" {...p} {...register("name", { validate: check.name })} />}
+        {(p) => (
+          <input className={inputClass} autoComplete="off" {...p} {...register("name", { validate: check.name })} />
+        )}
       </Field>
       <div className={fieldRowClass}>
         <Field label="Stage" required error={errors.stage?.message}>
@@ -160,7 +207,17 @@ function DealForm({ deal, defaults, onCancel, onSaved }: Omit<Props, "open" | "o
             <Controller
               control={control}
               name="close_date"
-              render={({ field }) => <DateField control={p} labelId={labelId} value={field.value} onChange={field.onChange} buttonRef={field.ref} optional placeholder="No close date" />}
+              render={({ field }) => (
+                <DateField
+                  control={p}
+                  labelId={labelId}
+                  value={field.value}
+                  onChange={field.onChange}
+                  buttonRef={field.ref}
+                  optional
+                  placeholder="No close date"
+                />
+              )}
             />
           )}
         </Field>
@@ -168,7 +225,7 @@ function DealForm({ deal, defaults, onCancel, onSaved }: Omit<Props, "open" | "o
       <p className={styles.expected}>
         <span>Expected revenue</span>
         <strong className="num" aria-live="polite">
-          {expected}
+          {expectedText(valueText, probabilityText)}
         </strong>
       </p>
       <div className={fieldRowClass}>
@@ -178,7 +235,15 @@ function DealForm({ deal, defaults, onCancel, onSaved }: Omit<Props, "open" | "o
               control={control}
               name="organization_id"
               render={({ field }) => (
-                <Combobox control={p} labelId={labelId} noun="organizations" options={orgOptions} value={field.value} onChange={field.onChange} inputRef={field.ref} />
+                <Combobox
+                  control={p}
+                  labelId={labelId}
+                  noun="organizations"
+                  options={orgOptions}
+                  value={field.value}
+                  onChange={field.onChange}
+                  inputRef={field.ref}
+                />
               )}
             />
           )}

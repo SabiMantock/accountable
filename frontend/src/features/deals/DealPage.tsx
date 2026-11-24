@@ -63,7 +63,10 @@ function DealView({ deal, timeline }: { deal: Deal; timeline: TimelineEntry[] })
           { label: "Value", value: <span className="num">{money(deal.value)}</span> },
           { label: "Probability of close", value: <span className="num">{percent(deal.probability)}</span> },
           { label: "Expected revenue", value: <span className="num">{money(expectedRevenue([deal]))}</span> },
-          { label: "Close date", value: deal.close_date ? formatDate(deal.close_date) : <NotSet>No close date</NotSet> },
+          {
+            label: "Close date",
+            value: deal.close_date ? formatDate(deal.close_date) : <NotSet>No close date</NotSet>,
+          },
           {
             label: "Organization",
             value: (
@@ -76,7 +79,13 @@ function DealView({ deal, timeline }: { deal: Deal; timeline: TimelineEntry[] })
           },
           {
             label: "Main contact",
-            value: <RecordLink to={deal.contact ? `/contacts/${deal.contact.id}` : null} name={deal.contact?.name ?? null} missing="No contact" />,
+            value: (
+              <RecordLink
+                to={deal.contact ? `/contacts/${deal.contact.id}` : null}
+                name={deal.contact?.name ?? null}
+                missing="No contact"
+              />
+            ),
           },
         ]}
         actions={
@@ -132,7 +141,12 @@ function DealView({ deal, timeline }: { deal: Deal; timeline: TimelineEntry[] })
         </div>
       </div>
 
-      <DealFormDialog open={editing} onOpenChange={setEditing} deal={deal} onSaved={(d) => saved(d.name, `/deals/${d.id}`, false)} />
+      <DealFormDialog
+        open={editing}
+        onOpenChange={setEditing}
+        deal={deal}
+        onSaved={(d) => saved(d.name, `/deals/${d.id}`, false)}
+      />
       {remover.dialog}
     </div>
   );

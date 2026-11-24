@@ -34,7 +34,9 @@ describe("one and none (DEL-6)", () => {
     expect(organizationDelete("A", { contacts: 1, deals: 0 }).detail).toBe(
       "1 contact will be kept without an organization.",
     );
-    expect(organizationDelete("A", { contacts: 0, deals: 1 }).detail).toBe("1 deal will be kept without an organization.");
+    expect(organizationDelete("A", { contacts: 0, deals: 1 }).detail).toBe(
+      "1 deal will be kept without an organization.",
+    );
     expect(organizationDelete("A", { contacts: 1, deals: 1 }).detail).toBe(
       "1 contact and 1 deal will be kept without an organization.",
     );
@@ -51,8 +53,12 @@ describe("one and none (DEL-6)", () => {
   });
 
   it("handles contacts only, deals only, and contacts and deals together", () => {
-    expect(organizationDelete("A", { contacts: 4, deals: 0 }).detail).toBe("4 contacts will be kept without an organization.");
-    expect(contactDelete("A", { deals: 0, activities: 3 }).detail).toBe("3 activities logged on this contact will be deleted.");
+    expect(organizationDelete("A", { contacts: 4, deals: 0 }).detail).toBe(
+      "4 contacts will be kept without an organization.",
+    );
+    expect(contactDelete("A", { deals: 0, activities: 3 }).detail).toBe(
+      "3 activities logged on this contact will be deleted.",
+    );
     expect(contactDelete("A", { deals: 2, activities: 0 }).detail).toBe("2 deals will be kept without a contact.");
   });
 });

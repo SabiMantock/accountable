@@ -6,14 +6,26 @@ import { applyMove, dropIndex, openTotals, toColumns, totals } from "./board";
 
 function deal(id: number, name: string, stage: StageKey, position: number, extra: Partial<DealRow> = {}): DealRow {
   return {
-    id, name, stage, position, value: 1000, probability: 40, close_date: "2027-01-01",
-    organization_id: null, organization_name: null, contact_id: null, contact_name: null, ...extra,
+    id,
+    name,
+    stage,
+    position,
+    value: 1000,
+    probability: 40,
+    close_date: "2027-01-01",
+    organization_id: null,
+    organization_name: null,
+    contact_id: null,
+    contact_name: null,
+    ...extra,
   };
 }
 
 function build(columns: Record<string, string[]>): DealRow[] {
   let id = 0;
-  return Object.entries(columns).flatMap(([stage, names]) => names.map((name, i) => deal(++id, name, stage as StageKey, i)));
+  return Object.entries(columns).flatMap(([stage, names]) =>
+    names.map((name, i) => deal(++id, name, stage as StageKey, i)),
+  );
 }
 
 function names(deals: DealRow[], stage: StageKey): string[] {
@@ -40,7 +52,11 @@ describe("applyMove", () => {
 
   it("gives the card its new stage's probability, and today for Won and Lost", () => {
     const toNegotiation = applyMove(deals, 1, "negotiation", 0, "2026-11-15").find((d) => d.id === 1)!;
-    expect([toNegotiation.stage, toNegotiation.probability, toNegotiation.close_date]).toEqual(["negotiation", 70, "2027-01-01"]);
+    expect([toNegotiation.stage, toNegotiation.probability, toNegotiation.close_date]).toEqual([
+      "negotiation",
+      70,
+      "2027-01-01",
+    ]);
     const toWon = applyMove(deals, 1, "won", 0, "2026-11-15").find((d) => d.id === 1)!;
     expect([toWon.probability, toWon.close_date]).toEqual([100, "2026-11-15"]);
   });
@@ -48,6 +64,15 @@ describe("applyMove", () => {
   it("keeps the probability on a reorder within the column", () => {
     const handSet = deals.map((d) => (d.id === 2 ? { ...d, probability: 35 } : d));
     expect(applyMove(handSet, 2, "proposal", 0).find((d) => d.id === 2)!.probability).toBe(35);
+  });
+
+  it("changes nothing for a deal that isn't on the board", () => {
+    expect(applyMove(deals, 99, "won", 0)).toBe(deals);
+  });
+
+  it("puts a card asked for past either end of the lane at that end", () => {
+    expect(names(applyMove(deals, 3, "proposal", 10), "proposal")).toEqual(["P1", "P2", "N1"]);
+    expect(names(applyMove(deals, 3, "proposal", -1), "proposal")).toEqual(["N1", "P1", "P2"]);
   });
 
   it("leaves the old list exactly as it was, so a failed save can put it back", () => {
@@ -85,6 +110,16 @@ describe("dropIndex: where a card let go in a lane lands (PIPE-4)", () => {
   it("past the last card, and in an empty lane: at the end", () => {
     expect(dropIndex(middles, 560, top)).toBe(3);
     expect(dropIndex([], 300, top)).toBe(0);
+  });
+});
+
+describe("toColumns", () => {
+  it("puts each lane in card order, and cards at the same place in the order they were made", () => {
+    const deals = [deal(4, "D", "new", 1), deal(3, "C", "new", 0), deal(2, "B", "new", 1), deal(1, "A", "won", 0)];
+    const columns = toColumns(deals);
+    expect(columns.new.map((d) => d.name)).toEqual(["C", "B", "D"]);
+    expect(columns.won.map((d) => d.name)).toEqual(["A"]);
+    expect(columns.lost).toEqual([]);
   });
 });
 

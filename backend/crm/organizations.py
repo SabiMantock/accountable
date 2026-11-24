@@ -2,12 +2,12 @@
 
 from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel
-from sqlalchemy import Connection, delete, func, insert, select, update
+from sqlalchemy import Connection, delete, func, select, update
 
 from backend.crm.stages import OPEN_STAGES
 from backend.crm.tables import contacts, deals, organizations
-from backend.db import Conn
-from backend.fields import LongText, Name, RecordId, ShortText, Website, could_be_an_id
+from backend.db import Conn, add_row
+from backend.fields import NOT_SENT, LongText, Name, RecordId, ShortText, Website, could_be_an_id
 
 router = APIRouter(prefix="/organizations")
 
@@ -20,7 +20,7 @@ class OrganizationCreate(BaseModel):
 
 
 class OrganizationPatch(BaseModel):
-    name: Name = None  # type: ignore[assignment]  # only checked when sent
+    name: Name = NOT_SENT
     website: Website = None
     industry: ShortText = None
     notes: LongText = None
@@ -107,7 +107,7 @@ def list_organizations(conn: Conn) -> list[dict]:
 
 @router.post("", status_code=201)
 def create_organization(body: OrganizationCreate, conn: Conn) -> dict:
-    new_id = conn.execute(insert(organizations).values(**body.model_dump())).inserted_primary_key[0]
+    new_id = add_row(conn, organizations, **body.model_dump())
     return get_one(conn, new_id)
 
 
@@ -117,9 +117,7 @@ def read_organization(organization_id: RecordId, conn: Conn) -> dict:
 
 
 @router.patch("/{organization_id}")
-def patch_organization(
-    organization_id: RecordId, body: OrganizationPatch, conn: Conn
-) -> dict:
+def patch_organization(organization_id: RecordId, body: OrganizationPatch, conn: Conn) -> dict:
     if not exists(conn, organization_id):
         raise HTTPException(404, "This organization doesn't exist")
     changes = body.model_dump(exclude_unset=True)
@@ -132,7 +130,7 @@ def patch_organization(
 def organization_delete_impact(organization_id: RecordId, conn: Conn) -> dict:
     if not exists(conn, organization_id):
         raise HTTPException(404, "This organization doesn't exist")
-    count = lambda table: conn.execute(  # noqa: E731
+    count = lambda table: conn.execute(
         select(func.count()).select_from(table).where(table.c.organization_id == organization_id)
     ).scalar_one()
     return {"contacts": count(contacts), "deals": count(deals)}

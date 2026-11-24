@@ -4,12 +4,22 @@ from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel
-from sqlalchemy import Connection, delete, insert, select, update
+from sqlalchemy import Connection, delete, select, update
 
 from backend.crm import contacts as people
 from backend.crm.tables import ACTIVITY_TYPES, activities, contact_events, deals, stage_changes
-from backend.db import Conn, utc_now
-from backend.fields import Description, FieldErrors, OptionalDate, OptionalId, RecordId, When, could_be_an_id, one_of
+from backend.db import Conn, add_row, utc_now
+from backend.fields import (
+    NOT_SENT,
+    Description,
+    FieldErrors,
+    OptionalDate,
+    OptionalId,
+    RecordId,
+    When,
+    could_be_an_id,
+    one_of,
+)
 
 router = APIRouter()
 
@@ -30,11 +40,11 @@ class ActivityCreate(BaseModel):
 class ActivityPatch(BaseModel):
     """What it relates to is set when it's logged and doesn't change."""
 
-    type: ActivityType = None  # type: ignore[assignment]
-    description: Description = None  # type: ignore[assignment]
-    occurred_at: When = None  # type: ignore[assignment]
+    type: ActivityType = NOT_SENT
+    description: Description = NOT_SENT
+    occurred_at: When = NOT_SENT
     follow_up_date: OptionalDate = None
-    done: bool = None  # type: ignore[assignment]
+    done: bool = NOT_SENT
 
 
 def not_found() -> HTTPException:
@@ -67,7 +77,7 @@ def create_activity(body: ActivityCreate, conn: Conn) -> dict:
         raise FieldErrors({"done": NEEDS_FOLLOW_UP})
     if values["occurred_at"] is None:
         values["occurred_at"] = utc_now()
-    new_id = conn.execute(insert(activities).values(**values)).inserted_primary_key[0]
+    new_id = add_row(conn, activities, **values)
     return get_one(conn, new_id)
 
 

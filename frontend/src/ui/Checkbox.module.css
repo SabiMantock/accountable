@@ -7,10 +7,26 @@
   border: 1.5px solid var(--field-border);
   border-radius: 5px;
   background: var(--panel);
-  transition: background-color var(--motion), border-color var(--motion);
+  transition:
+    background-color var(--motion),
+    border-color var(--motion);
 }
-.box:hover { border-color: var(--ink); }
-.box[data-state="checked"] { border-color: var(--sea-green-text); background: var(--sea-green-text); color: #fff; }
-.indicator svg { width: 14px; height: 14px; stroke-width: 3; }
-.onAlert { border-color: #fff; }
-.onAlert:focus-visible { outline-color: #fff; }
+.box:hover {
+  border-color: var(--ink);
+}
+.box[data-state="checked"] {
+  border-color: var(--sea-green-text);
+  background: var(--sea-green-text);
+  color: #fff;
+}
+.indicator svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 3;
+}
+.onAlert {
+  border-color: #fff;
+}
+.onAlert:focus-visible {
+  outline-color: #fff;
+}

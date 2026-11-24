@@ -19,7 +19,15 @@ type DealLink = { id: number; name: string } | null;
 
 export type TimelineEntry =
   | ({ key: string; kind: "activity"; at: string; deal: DealLink } & Activity)
-  | { key: string; kind: "stage_change"; at: string; id: number; from_stage: StageKey; to_stage: StageKey; deal: DealLink }
+  | {
+      key: string;
+      kind: "stage_change";
+      at: string;
+      id: number;
+      from_stage: StageKey;
+      to_stage: StageKey;
+      deal: DealLink;
+    }
   | { key: string; kind: "became_customer"; at: string; id: number; deal_id: number | null; deal_name: string };
 
 export type ActivityInput = {
@@ -44,7 +52,8 @@ export function useCreateActivity() {
 
 export function useUpdateActivity() {
   return useMutation({
-    mutationFn: ({ id, ...input }: ActivityInput & { id: number }) => api<Activity>(`/activities/${id}`, "PATCH", input),
+    mutationFn: ({ id, ...input }: ActivityInput & { id: number }) =>
+      api<Activity>(`/activities/${id}`, "PATCH", input),
   });
 }
 

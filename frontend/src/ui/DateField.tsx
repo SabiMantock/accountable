@@ -24,7 +24,15 @@ type Props = {
  * A button that shows the date as 14 Nov 2026 and opens a calendar. Chrome's own
  * date input would show 11/14/2026 on a US computer, which UI-2 rules out.
  */
-export function DateField({ control, labelId, value, onChange, optional, placeholder = "Choose a date", buttonRef }: Props) {
+export function DateField({
+  control,
+  labelId,
+  value,
+  onChange,
+  optional,
+  placeholder = "Choose a date",
+  buttonRef,
+}: Props) {
   const [open, setOpen] = useState(false);
   const valueId = `${control.id}-value`;
   const selected = value ? parseDay(value) : undefined;
@@ -32,7 +40,13 @@ export function DateField({ control, labelId, value, onChange, optional, placeho
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger asChild>
-        <button ref={buttonRef} type="button" className={[inputClass, styles.trigger].join(" ")} {...control} aria-labelledby={`${labelId} ${valueId}`}>
+        <button
+          ref={buttonRef}
+          type="button"
+          className={[inputClass, styles.trigger].join(" ")}
+          {...control}
+          aria-labelledby={`${labelId} ${valueId}`}
+        >
           <span id={valueId} className={value ? undefined : styles.placeholder}>
             {value ? formatDate(value) : placeholder}
           </span>
@@ -40,7 +54,18 @@ export function DateField({ control, labelId, value, onChange, optional, placeho
         </button>
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content className={styles.popover} sideOffset={6} align="start">
+        <Popover.Content
+          className={styles.popover}
+          sideOffset={6}
+          align="start"
+          onOpenAutoFocus={(event) => {
+            // Start on the selected day, or today: the one day DayPicker puts in the tab order.
+            event.preventDefault();
+            (event.currentTarget as HTMLElement)
+              .querySelector<HTMLElement>('[role="gridcell"] [tabindex="0"]')
+              ?.focus();
+          }}
+        >
           <DayPicker
             mode="single"
             selected={selected}
@@ -50,7 +75,6 @@ export function DateField({ control, labelId, value, onChange, optional, placeho
               setOpen(false);
             }}
             weekStartsOn={1}
-            autoFocus
             labels={{
               // "Sunday, 15 Nov 2026": the app's own date format, with the visible day number in the name.
               labelDayButton: (date, modifiers) =>

@@ -4,12 +4,12 @@ from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel
-from sqlalchemy import Connection, delete, func, insert, select, update
+from sqlalchemy import Connection, delete, func, select, update
 
 from backend.crm import organizations as orgs
 from backend.crm.tables import STATUS_KEYS, activities, contacts, deals, organizations
-from backend.db import Conn
-from backend.fields import Email, FieldErrors, Name, OptionalId, RecordId, ShortText, could_be_an_id, one_of
+from backend.db import Conn, add_row
+from backend.fields import NOT_SENT, Email, FieldErrors, Name, OptionalId, RecordId, ShortText, could_be_an_id, one_of
 
 router = APIRouter(prefix="/contacts")
 
@@ -26,12 +26,12 @@ class ContactCreate(BaseModel):
 
 
 class ContactPatch(BaseModel):
-    name: Name = None  # type: ignore[assignment]  # only checked when sent
+    name: Name = NOT_SENT
     email: Email = None
     phone: ShortText = None
     job_title: ShortText = None
     organization_id: OptionalId = None
-    status: Status = None  # type: ignore[assignment]
+    status: Status = NOT_SENT
 
 
 def exists(conn: Connection, contact_id: int) -> bool:
@@ -93,7 +93,7 @@ def list_contacts(conn: Conn) -> list[dict]:
 def create_contact(body: ContactCreate, conn: Conn) -> dict:
     values = body.model_dump()
     check_organization(conn, values)
-    new_id = conn.execute(insert(contacts).values(**values)).inserted_primary_key[0]
+    new_id = add_row(conn, contacts, **values)
     return get_one(conn, new_id)
 
 
@@ -117,7 +117,7 @@ def patch_contact(contact_id: RecordId, body: ContactPatch, conn: Conn) -> dict:
 def contact_delete_impact(contact_id: RecordId, conn: Conn) -> dict:
     if not exists(conn, contact_id):
         raise HTTPException(404, "This contact doesn't exist")
-    count = lambda table: conn.execute(  # noqa: E731
+    count = lambda table: conn.execute(
         select(func.count()).select_from(table).where(table.c.contact_id == contact_id)
     ).scalar_one()
     return {"deals": count(deals), "activities": count(activities)}

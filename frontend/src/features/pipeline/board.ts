@@ -39,7 +39,9 @@ export function applyMove(deals: DealRow[], id: number, stage: StageKey, index: 
 
   const updated = new Map<number, DealRow>();
   for (const column of changed ? [source, target] : [target]) {
-    column.forEach((deal, position) => updated.set(deal.id, deal.position === position && deal !== moved ? deal : { ...deal, position }));
+    column.forEach((deal, position) =>
+      updated.set(deal.id, deal.position === position && deal !== moved ? deal : { ...deal, position }),
+    );
   }
   return deals.map((d) => updated.get(d.id) ?? d);
 }

@@ -11,9 +11,10 @@ import {
   type DragEndEvent,
   type DragMoveEvent,
   type DragStartEvent,
+  type KeyboardCoordinateGetter,
 } from "@dnd-kit/core";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { errorMessage } from "../../lib/api";
 import { money } from "../../lib/format";
 import { usePageTitle } from "../../lib/usePageTitle";
@@ -24,7 +25,17 @@ import { useNewDeal } from "../deals/NewDealProvider";
 import { OPEN_STAGES, stage as stageOf, STAGES, type StageKey } from "../deals/stages";
 import { applyMove, dropIndex, openTotals, toColumns, totals } from "./board";
 import { DealCard, DragCard } from "./DealCard";
-import { describePlace, findCard, INSTRUCTIONS, laneCoordinates, placeCard, say, type Lanes, type Place } from "./keyboard";
+import {
+  describePlace,
+  findCard,
+  INSTRUCTIONS,
+  laneCoordinates,
+  placeCard,
+  samePlace,
+  say,
+  type Lanes,
+  type Place,
+} from "./keyboard";
 import { Lane } from "./Lane";
 import styles from "./PipelinePage.module.css";
 
@@ -39,7 +50,8 @@ function useMoveDeal() {
     onMutate: async ({ id, stage, index }) => {
       // A refetch already on its way would overwrite the move, so it's stopped first;
       // with none running, the board moves without waiting.
-      if (queryClient.isFetching({ queryKey: dealKeys.all })) await queryClient.cancelQueries({ queryKey: dealKeys.all });
+      if (queryClient.isFetching({ queryKey: dealKeys.all }))
+        await queryClient.cancelQueries({ queryKey: dealKeys.all });
       const previous = queryClient.getQueryData<DealRow[]>(dealKeys.all);
       if (previous) queryClient.setQueryData(dealKeys.all, applyMove(previous, id, stage, index));
       return { previous };
@@ -63,26 +75,29 @@ function lanesOf(deals: DealRow[], previous?: Lanes): Lanes {
   ) as Lanes;
 }
 
+/** The lanes as saved. Each change of deals starts from the lanes before it (see lanesOf). */
+function useSavedLanes(deals: DealRow[]): Lanes {
+  const [saved, setSaved] = useState(() => ({ deals, lanes: lanesOf(deals) }));
+  if (saved.deals === deals) return saved.lanes;
+  const lanes = lanesOf(deals, saved.lanes);
+  setSaved({ deals, lanes });
+  return lanes;
+}
+
 // The board as a whole is a drop area too, so that a pointer over nothing is off the
 // board, and letting go there puts the card back.
 const BOARD = "board";
 
 // The mouse is over a card, else a lane, else the board (the gaps between lanes). The
-// keyboard places a card by lane and place. The pointer's position is kept too, since
-// where in a lane a card lands depends on its height (dropIndex).
-type Point = { x: number; y: number };
-
-function collisionsFor(pointer: { current: Point | null }): CollisionDetection {
-  return (args) => {
-    pointer.current = args.pointerCoordinates;
-    if (!args.pointerCoordinates) return [];
-    const within = pointerWithin(args);
-    const cards = within.filter((c) => typeof c.id === "number");
-    if (cards.length) return cards;
-    const lanes = within.filter((c) => c.id !== BOARD);
-    return lanes.length ? lanes : within;
-  };
-}
+// keyboard places a card by lane and place.
+const underPointer: CollisionDetection = (args) => {
+  if (!args.pointerCoordinates) return [];
+  const within = pointerWithin(args);
+  const cards = within.filter((c) => typeof c.id === "number");
+  if (cards.length) return cards;
+  const lanes = within.filter((c) => c.id !== BOARD);
+  return lanes.length ? lanes : within;
+};
 
 function BoardArea({ children }: { children: ReactNode }) {
   const { setNodeRef } = useDroppable({ id: BOARD });
@@ -107,7 +122,8 @@ const ACCESSIBILITY = {
   screenReaderInstructions: { draggable: INSTRUCTIONS },
 };
 
-const reducedMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const reducedMotion = () =>
+  typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export function PipelinePage() {
   usePageTitle("Pipeline");
@@ -120,7 +136,7 @@ export function PipelinePage() {
 }
 
 function Board({ deals }: { deals: DealRow[] }) {
-  const move = useMoveDeal();
+  const { mutate } = useMoveDeal();
   const openNewDeal = useNewDeal();
   const [preview, setPreview] = useState<Lanes | null>(null);
   const [activeId, setActiveId] = useState<number | null>(null);
@@ -136,14 +152,20 @@ function Board({ deals }: { deals: DealRow[] }) {
   const settling = useRef<{ id: number; place: Place } | null>(null);
   const activeRef = useRef<number | null>(null);
   const laneNodes = useRef(new Map<StageKey, HTMLElement>());
-  const pointer = useRef<Point | null>(null);
-  const collisions = useMemo(() => collisionsFor(pointer), []);
+  const pointer = useRef<{ x: number; y: number } | null>(null);
+  // The pointer's position is kept too, since where in a lane a card lands depends on its
+  // height (dropIndex).
+  const collisions = useCallback<CollisionDetection>((args) => {
+    pointer.current = args.pointerCoordinates;
+    return underPointer(args);
+  }, []);
 
   const byId = useMemo(() => new Map(deals.map((d) => [d.id, d])), [deals]);
   const byIdRef = useRef(byId);
-  byIdRef.current = byId;
-  const lastLanes = useRef<Lanes | undefined>(undefined);
-  const saved = useMemo(() => (lastLanes.current = lanesOf(deals, lastLanes.current)), [deals]);
+  useLayoutEffect(() => {
+    byIdRef.current = byId;
+  }, [byId]);
+  const saved = useSavedLanes(deals);
   const lanes = preview ?? saved;
   const columns = useMemo(() => toColumns(deals), [deals]);
   const open = openTotals(deals);
@@ -154,8 +176,8 @@ function Board({ deals }: { deals: DealRow[] }) {
   }, []);
   const nameOf = useCallback((id: number) => byIdRef.current.get(id)?.name ?? "The card", []);
 
-  const coordinates = useMemo(
-    () =>
+  const coordinates = useCallback<KeyboardCoordinateGetter>(
+    (event, args) =>
       laneCoordinates({
         lanes: () => previewRef.current,
         moveTo: (place: Place) => {
@@ -166,12 +188,16 @@ function Board({ deals }: { deals: DealRow[] }) {
         },
         cardNode: (id) => document.querySelector<HTMLElement>(`[data-card-id="${id}"]`),
         laneNode: (stage) => laneNodes.current.get(stage) ?? null,
-      }),
+      })(event, args),
     [nameOf, show],
   );
 
   const keyboardOptions = useMemo(
-    () => ({ coordinateGetter: coordinates, keyboardCodes: KEYBOARD_CODES, scrollBehavior: reducedMotion() ? ("auto" as const) : ("smooth" as const) }),
+    () => ({
+      coordinateGetter: coordinates,
+      keyboardCodes: KEYBOARD_CODES,
+      scrollBehavior: reducedMotion() ? ("auto" as const) : ("smooth" as const),
+    }),
     [coordinates],
   );
   const sensors = useSensors(useSensor(PointerSensor, POINTER_OPTIONS), useSensor(KeyboardSensor, keyboardOptions));
@@ -179,8 +205,7 @@ function Board({ deals }: { deals: DealRow[] }) {
   useEffect(() => {
     const landing = settling.current;
     if (!landing) return;
-    const at = findCard(saved, landing.id);
-    if (at && at.stage === landing.place.stage && at.index === landing.place.index) {
+    if (samePlace(findCard(saved, landing.id), landing.place)) {
       settling.current = null;
       show(null);
     }
@@ -231,11 +256,13 @@ function Board({ deals }: { deals: DealRow[] }) {
     // The lane the pointer is over, or the lane of the card it's over. Where in the lane
     // follows the pointer's height, so a card let go between two cards or on the heading
     // lands there, not at the end of the lane (PIPE-4).
-    const stage = typeof over.id === "string" ? (over.id.replace("lane:", "") as StageKey) : findCard(current, Number(over.id))?.stage;
+    const stage =
+      typeof over.id === "string"
+        ? (over.id.replace("lane:", "") as StageKey)
+        : findCard(current, Number(over.id))?.stage;
     if (!stage) return;
     const place: Place = { stage, index: indexInLane(stage, id, pointer.current.y) };
-    const now = findCard(current, id);
-    if (now && now.stage === place.stage && now.index === place.index) return;
+    if (samePlace(findCard(current, id), place)) return;
     show(placeCard(current, id, place));
   }
 
@@ -252,46 +279,55 @@ function Board({ deals }: { deals: DealRow[] }) {
     return dropIndex(middles, y, list.getBoundingClientRect().top);
   }
 
-  function finish(dropped: boolean) {
-    const id = activeRef.current!;
-    const final = previewRef.current;
-    const place = final ? findCard(final, id) : null;
-    const from = findCard(saved, id);
+  /** The card was dropped in a new place, as `final` shows it. */
+  function land(id: number, from: Place, place: Place, final: Lanes) {
     const name = nameOf(id);
-    setActiveId(null);
-    setOffBoard(false);
-    activeRef.current = null;
-    draggedAt.current = Date.now();
-    const moved = dropped && place && from && (place.stage !== from.stage || place.index !== from.index);
-    if (keyboardDrag.current && from) focusAfter.current = { id, stage: moved ? place.stage : from.stage };
-    if (!moved) {
-      show(null);
-      if (keyboardDrag.current && from && !dropped) setMessage(say.putBack(name, describePlace(saved, from)));
-      if (keyboardDrag.current && from && dropped) setMessage(say.dropped(name, describePlace(saved, from)));
-      return;
-    }
+    if (keyboardDrag.current) focusAfter.current = { id, stage: place.stage };
     settling.current = { id, place };
-    move.mutate(
+    mutate(
       { id, name, stage: place.stage, index: place.index },
       {
         // If the save fails, the cache is put back; stop showing the drop too.
         onError: () => {
           settling.current = null;
           show(null);
-          if (focusAfter.current && from) focusAfter.current.stage = from.stage;
+          if (focusAfter.current) focusAfter.current.stage = from.stage;
         },
       },
     );
-    if (keyboardDrag.current) setMessage(say.dropped(name, describePlace(final!, place)));
+    if (keyboardDrag.current) setMessage(say.dropped(name, describePlace(final, place)));
   }
 
-  const mutate = useRef(move.mutate);
-  mutate.current = move.mutate;
-  const moveFromMenu = useCallback((deal: DealRow, stage: StageKey) => {
-    focusAfter.current = { id: deal.id, stage, menu: true };
-    mutate.current({ id: deal.id, name: deal.name, stage, index: 0 });
-    setMessage(say.movedFromMenu(deal.name, stageOf(stage).name));
-  }, []);
+  /** The card was dropped where it was, or put back. */
+  function stay(id: number, from: Place | null, dropped: boolean) {
+    show(null);
+    if (!keyboardDrag.current || !from) return;
+    focusAfter.current = { id, stage: from.stage };
+    const where = describePlace(saved, from);
+    setMessage(dropped ? say.dropped(nameOf(id), where) : say.putBack(nameOf(id), where));
+  }
+
+  function finish(dropped: boolean) {
+    const id = activeRef.current!;
+    const final = previewRef.current;
+    const place = final ? findCard(final, id) : null;
+    const from = findCard(saved, id);
+    setActiveId(null);
+    setOffBoard(false);
+    activeRef.current = null;
+    draggedAt.current = Date.now();
+    if (dropped && place && from && !samePlace(place, from)) land(id, from, place, final!);
+    else stay(id, from, dropped);
+  }
+
+  const moveFromMenu = useCallback(
+    (deal: DealRow, stage: StageKey) => {
+      focusAfter.current = { id: deal.id, stage, menu: true };
+      mutate({ id: deal.id, name: deal.name, stage, index: 0 });
+      setMessage(say.movedFromMenu(deal.name, stageOf(stage).name));
+    },
+    [mutate],
+  );
   const wasDragged = useCallback(() => Date.now() - draggedAt.current < 300, []);
 
   const active = activeId !== null ? byId.get(activeId) : undefined;
@@ -355,7 +391,9 @@ function Board({ deals }: { deals: DealRow[] }) {
             </Lane>
           ))}
         </BoardArea>
-        <DragOverlay dropAnimation={reducedMotion() ? null : undefined}>{active ? <DragCard deal={active} /> : null}</DragOverlay>
+        <DragOverlay dropAnimation={reducedMotion() ? null : undefined}>
+          {active ? <DragCard deal={active} /> : null}
+        </DragOverlay>
       </DndContext>
 
       <div className="sr-only" role="status" aria-live="assertive" aria-atomic="true" data-testid="board-announcer">

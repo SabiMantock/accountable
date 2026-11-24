@@ -34,7 +34,8 @@ export function Headline({ data }: { data: Dashboard }) {
           <dt>Won this month</dt>
           <dd className={styles.figValue}>{money(thisMonth.value)}</dd>
           <dd className={styles.figSub}>
-            {plural(thisMonth.count, "deal", "deals")}, against {money(lastMonth.value)} in {formatMonth(lastMonth.month, true).split(" ")[0]}
+            {plural(thisMonth.count, "deal", "deals")}, against {money(lastMonth.value)} in{" "}
+            {formatMonth(lastMonth.month, true).split(" ")[0]}
           </dd>
         </div>
         <div>

@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Annotated
 
 from fastapi import Depends, Request
-from sqlalchemy import Connection, DateTime, Engine, MetaData, TypeDecorator, create_engine, event
+from sqlalchemy import Connection, DateTime, Engine, MetaData, Table, TypeDecorator, create_engine, event, insert
 
 metadata = MetaData()
 
@@ -40,6 +40,11 @@ class UtcDateTime(TypeDecorator):
 
 def utc_now() -> datetime:
     return datetime.now(UTC)
+
+
+def add_row(conn: Connection, table: Table, **values) -> int:
+    """Adds a row and returns its id."""
+    return conn.execute(insert(table).values(**values).returning(table.c.id)).scalar_one()
 
 
 def make_engine(path: Path) -> Engine:

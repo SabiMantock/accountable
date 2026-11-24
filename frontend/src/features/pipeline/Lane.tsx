@@ -39,12 +39,22 @@ export function Lane({ stage, ids, totals, highlighted, onAdd, laneRef, children
     >
       <div className={styles.head}>
         <div className={styles.title}>
-          <span className={[styles.dot, stage.key === "lost" ? styles.ring : ""].join(" ")} style={{ background: stage.color }} aria-hidden="true" />
+          <span
+            className={[styles.dot, stage.key === "lost" ? styles.ring : ""].join(" ")}
+            style={{ background: stage.color }}
+            aria-hidden="true"
+          />
           <h2 id={headingId}>{stage.name}</h2>
           <span className={styles.count} aria-label={`${totals.count} deals`}>
             {totals.count}
           </span>
-          <IconButton size="sm" className={styles.add} label={`Add deal to ${stage.name}`} icon={<Plus aria-hidden="true" />} onClick={onAdd} />
+          <IconButton
+            size="sm"
+            className={styles.add}
+            label={`Add deal to ${stage.name}`}
+            icon={<Plus aria-hidden="true" />}
+            onClick={onAdd}
+          />
         </div>
         <div className={styles.value}>{money(totals.value)}</div>
         <div className={styles.expected}>{money(totals.expected)} expected</div>

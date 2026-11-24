@@ -51,9 +51,8 @@ def test_an_existing_file_is_not_reseeded_and_keeps_its_changes(tmp_path: Path):
 def test_a_cleared_file_stays_empty(tmp_path: Path):
     path = tmp_path / "accountable.db"
     app = create_app(db_path=path)
-    with local_client(app):
-        with app.state.engine.begin() as conn:
-            sample_data.clear_all(conn)
+    with local_client(app), app.state.engine.begin() as conn:
+        sample_data.clear_all(conn)
     with local_client(create_app(db_path=path)) as client:
         assert client.get("/api/organizations").json() == []
         assert client.get("/api/deals").json() == []

@@ -24,6 +24,11 @@ Open a new terminal afterwards, so both are on the path.
 | `npm run seed` | Replaces all the data with fresh sample data. Asks you to type `yes` first |
 | `npm run clear` | Deletes all the data, to start empty. Asks you to type `yes` first |
 | `npm test` | Runs Vitest, pytest and Playwright in turn (about 2 minutes), all three even if one fails, then prints a summary and exits 1 if any test failed. Uses its own database and ports, so it's safe while `npm run dev` is running. Needs Google Chrome installed |
+| `npm run check` | Runs every check in turn: Prettier, ESLint, ruff, tsc, ty, gitleaks and `npm test` (about 3 minutes), then prints a summary and exits 1 if any failed. Needs gitleaks, below |
+| `npm run check:quick` | The same checks without the end-to-end tests |
+| `npm run format` | Formats the frontend (Prettier) and the backend (ruff) |
+
+`npm run check` also needs **gitleaks**: `brew install gitleaks` on a Mac, `winget install gitleaks` on Windows, or a release from https://github.com/gitleaks/gitleaks/releases.
 
 The data lives in `data/accountable.db`, created and filled with sample data the first time the backend starts.
 
@@ -213,6 +218,32 @@ On the `harness` branch.
 - `AGENTS.md` points to `docs/STANDARDS.md`, and `docs/REVIEW.md` has a pass that checks each change against it. `docs/STANDARDS.md` is the user's own and wasn't changed.
 
 `npm test` afterwards: 83 Vitest, 242 pytest and 137 Playwright tests, all passing.
+
+## One command for every check, 24 Nov 2026
+
+On the `harness` branch. `npm run check`, `npm run check:quick` and `npm run format` added; `docs/spec.md` (Checks) says what each runs. No rule is switched off, and there are no suppressions in the code (the old `noqa` and `type: ignore` comments are gone).
+
+- **Formatting.** `frontend/` and `backend/` were formatted for the first time, with lines of up to 120 characters, the width closest to the code as it was.
+- **TypeScript 6 beside 7.** typescript-eslint can't use TypeScript 7, so the repo root has 6 (`@typescript/typescript6`) for ESLint. The frontend still builds and type-checks with 7, and `typecheck.test.ts` now runs the frontend's own copy.
+- **ESLint 10.** eslint-plugin-jsx-a11y declares support up to ESLint 9, which is out of support, so `package.json` overrides that one peer range. Its rules run on 10: planted problems are caught.
+- **Complexity.** `load_sample` (20), `DealForm` (30), `ContactForm` (21) and the pipeline's `finish` (17) were split up. The sample data was compared row by row with the old loader's for five different "todays" and is the same.
+- **Types.** PATCH models use `NOT_SENT` (`backend/fields.py`) as the default for a field that isn't sent. Rows are added with `add_row` (`backend/db.py`).
+- **React.** `PipelinePage` no longer reads or writes refs while rendering, and `DataTable` no longer sets state in an effect.
+- **Coverage.** The frontend had unit tests for its logic only: 17% of everything in `frontend/src`. Component tests (Testing Library and jsdom, in `frontend/src/test/`) bring it to 98% of statements and 97% of branches. The backend is at 94%.
+- **One visible change.** A date's calendar inside a dialog opens with focus on the chosen day, or today, as it does on a page. It used to open on "Go to the Previous Month". This came with replacing react-day-picker's `autoFocus`, which the accessibility rules refuse.
+- **Not covered by the checks.** `e2e/` and `scripts/` aren't formatted or linted, since the request was for the frontend and the backend. ESLint finds four `any`s in `e2e/api.ts` and one unused parameter in `e2e/contacts.spec.ts`. A Vitest test still type-checks `e2e/`.
+
+Each check was proved to fail on a planted problem: formatting, a missing effect dependency, a missing `alt`, an `any`, complexity 16, a type error (both languages), coverage below 80%, a secret in an untracked file, and a committed `.env`.
+
+Noticed while writing the tests and not fixed. Only the first is confirmed in Chrome:
+
+1. After logging an activity, focus is lost to the page instead of moving to the description (`setFocus` straight after `reset` in `ActivityForm.tsx`).
+2. In a picker, clearing the text and tabbing away may leave the box empty while the old choice stays, so a save keeps it (`Combobox.tsx`). Seen in jsdom; one try in Chrome showed the old choice in the box again.
+3. After a failed keyboard or menu move on the board, focus is lost, and the announcer still says "Dropped".
+4. Pressing a card's menu item and sliding more than 6 pixels starts a drag of the card.
+5. Unused code: `locate` in `board.ts`, `sortRows` in `table.ts` (only its test uses it) and `TIME_PATTERN` in `TimeInput.tsx`.
+
+`npm run check` afterwards: all nine checks pass, with 446 Vitest, 242 pytest and 137 Playwright tests.
 
 ## Differences from the spec and plan, for review
 

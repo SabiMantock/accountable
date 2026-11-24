@@ -79,7 +79,14 @@ export function RevenueChart({ months }: { months: Dashboard["months"] }) {
             accessibilityLayer={false}
           >
             <CartesianGrid vertical={false} stroke={GRID} />
-            <XAxis dataKey="short" tickLine={false} axisLine={false} interval={0} height={44} tick={<MonthTick points={points} />} />
+            <XAxis
+              dataKey="short"
+              tickLine={false}
+              axisLine={false}
+              interval={0}
+              height={44}
+              tick={<MonthTick points={points} />}
+            />
             <YAxis
               tickLine={false}
               axisLine={false}

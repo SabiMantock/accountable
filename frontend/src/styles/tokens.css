@@ -1,33 +1,33 @@
 /* Design tokens from docs/spec.md, Visual design. Light mode only. */
 :root {
-  --page: #F0F4F5;
-  --panel: #FFFFFF;
-  --lane: #E6EDEF;
-  --ink: #073B4C;
-  --ink-muted: #52707A;
+  --page: #f0f4f5;
+  --panel: #ffffff;
+  --lane: #e6edef;
+  --ink: #073b4c;
+  --ink-muted: #52707a;
   /* Muted text on the pipeline's lane grey: #52707A is 4.48:1 there, under AA; this is 5.17:1. */
-  --ink-muted-on-lane: #4A6670;
-  --rule: #E3EAEC;
-  --field-border: #7A9199;
-  --slate: #7A9199;
+  --ink-muted-on-lane: #4a6670;
+  --rule: #e3eaec;
+  --field-border: #7a9199;
+  --slate: #7a9199;
 
   /* Brand colors for fills, dots and charts, and darker shades wherever they carry text. */
-  --sea-green: #06D6A0;
-  --sea-green-text: #037D5D;
-  --sea-green-tint: #DAF9F1;
-  --marigold: #FFC145;
+  --sea-green: #06d6a0;
+  --sea-green-text: #037d5d;
+  --sea-green-tint: #daf9f1;
+  --marigold: #ffc145;
   --marigold-text: #946300;
-  --marigold-tint: #FFF6E3;
-  --coral: #F78C6B;
-  --coral-text: #CB380B;
-  --coral-tint: #FEEEE9;
-  --cerulean: #118AB2;
-  --cerulean-strong: #0F7698;
-  --cerulean-tint: #DBEDF3;
-  --raspberry: #EF476F;
-  --raspberry-strong: #D91342;
-  --raspberry-tint: #FDE3E9;
-  --sea-mist: #CDD8DB;
+  --marigold-tint: #fff6e3;
+  --coral: #f78c6b;
+  --coral-text: #cb380b;
+  --coral-tint: #feeee9;
+  --cerulean: #118ab2;
+  --cerulean-strong: #0f7698;
+  --cerulean-tint: #dbedf3;
+  --raspberry: #ef476f;
+  --raspberry-strong: #d91342;
+  --raspberry-tint: #fde3e9;
+  --sea-mist: #cdd8db;
 
   --font-sans: "Instrument Sans Variable", "Instrument Sans", system-ui, sans-serif;
   --font-serif: "Instrument Serif", Georgia, serif;

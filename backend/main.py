@@ -101,8 +101,8 @@ def create_app(db_path: Path | str | None = None, test_mode: bool | None = None)
 
     app = FastAPI(title="Accountable", lifespan=lifespan)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=LOCAL_HOSTS)
-    app.add_exception_handler(RequestValidationError, validation_errors)
-    app.add_exception_handler(FieldErrors, route_field_errors)
+    app.exception_handler(RequestValidationError)(validation_errors)
+    app.exception_handler(FieldErrors)(route_field_errors)
     app.state.engine = engine
     app.state.db_path = path
 

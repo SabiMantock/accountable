@@ -17,9 +17,23 @@ export type Stage = {
 
 export const STAGES: Stage[] = [
   { key: "new", name: "New", probability: 5, open: true, color: "var(--cerulean)", tint: "var(--cerulean-tint)" },
-  { key: "qualified", name: "Qualified", probability: 20, open: true, color: "var(--marigold)", tint: "var(--marigold-tint)" },
+  {
+    key: "qualified",
+    name: "Qualified",
+    probability: 20,
+    open: true,
+    color: "var(--marigold)",
+    tint: "var(--marigold-tint)",
+  },
   { key: "proposal", name: "Proposal", probability: 40, open: true, color: "var(--coral)", tint: "var(--coral-tint)" },
-  { key: "negotiation", name: "Negotiation", probability: 70, open: true, color: "var(--raspberry)", tint: "var(--raspberry-tint)" },
+  {
+    key: "negotiation",
+    name: "Negotiation",
+    probability: 70,
+    open: true,
+    color: "var(--raspberry)",
+    tint: "var(--raspberry-tint)",
+  },
   { key: "won", name: "Won", probability: 100, open: false, color: "var(--sea-green)", tint: "var(--sea-green-tint)" },
   { key: "lost", name: "Lost", probability: 0, open: false, color: "var(--sea-mist)", tint: "var(--sea-mist)" },
 ];

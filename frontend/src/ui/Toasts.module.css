@@ -21,11 +21,26 @@
   box-shadow: var(--shadow-float);
   animation: slide var(--motion) ease-out;
 }
-.toast:focus-visible { outline-color: var(--sea-green); }
-.error { box-shadow: inset 0 0 0 2px var(--raspberry), var(--shadow-float); }
-.title { flex: 1; font-weight: 500; }
-.link { color: var(--sea-green); font-weight: 600; white-space: nowrap; }
-.link:focus-visible { outline-color: var(--sea-green); }
+.toast:focus-visible {
+  outline-color: var(--sea-green);
+}
+.error {
+  box-shadow:
+    inset 0 0 0 2px var(--raspberry),
+    var(--shadow-float);
+}
+.title {
+  flex: 1;
+  font-weight: 500;
+}
+.link {
+  color: var(--sea-green);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.link:focus-visible {
+  outline-color: var(--sea-green);
+}
 .close {
   display: grid;
   place-items: center;
@@ -34,11 +49,24 @@
   border-radius: 6px;
   color: var(--sea-mist);
 }
-.close:hover { background: rgba(205, 216, 219, 0.14); }
-.close:focus-visible { outline-color: var(--sea-green); }
-.close svg { width: 16px; height: 16px; }
+.close:hover {
+  background: rgba(205, 216, 219, 0.14);
+}
+.close:focus-visible {
+  outline-color: var(--sea-green);
+}
+.close svg {
+  width: 16px;
+  height: 16px;
+}
 
 @keyframes slide {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }

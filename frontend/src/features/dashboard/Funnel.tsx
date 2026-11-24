@@ -64,7 +64,12 @@ export function Funnel({ funnel }: { funnel: Dashboard["funnel"] }) {
       <ChartDataTable
         caption="Sales funnel"
         headers={["Stage", "Deals", "Value", "Carried on"]}
-        rows={funnel.map((row) => [stageOf(row.stage).name, row.count, money(row.value), row.carried_on === null ? "" : `${row.carried_on}%`])}
+        rows={funnel.map((row) => [
+          stageOf(row.stage).name,
+          row.count,
+          money(row.value),
+          row.carried_on === null ? "" : `${row.carried_on}%`,
+        ])}
       />
     </figure>
   );

@@ -33,6 +33,11 @@ REQUIRED_MESSAGES = {
 }
 
 
+# The default of a PATCH field, for one that isn't sent. Only the fields sent are checked
+# and saved, so it's never read.
+NOT_SENT: Any = None
+
+
 class FieldErrors(Exception):
     """Raised by a route for errors it finds itself; answered as a 422 like any other."""
 
@@ -42,7 +47,7 @@ class FieldErrors(Exception):
 
 
 def _error(message: str) -> PydanticCustomError:
-    return PydanticCustomError("invalid", message)
+    return PydanticCustomError("invalid", "{message}", {"message": message})
 
 
 def _limit(max_length: int) -> str:
@@ -154,7 +159,7 @@ def _when(value: Any) -> datetime:
         moment = value
     elif isinstance(value, str):
         try:
-            moment = datetime.fromisoformat(value.replace("Z", "+00:00"))
+            moment = datetime.fromisoformat(value)
         except ValueError:
             raise _error("Enter a date and time") from None
     else:

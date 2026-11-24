@@ -8,10 +8,11 @@ so the same day always gives the same data and it always looks current.
 import random
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, time, timedelta
+from itertools import pairwise
 
 from sqlalchemy import Connection, delete, insert
 
-from backend.crm.stages import STAGE_ORDER, USUAL_PROBABILITY
+from backend.crm.stages import CLOSED_STAGES, STAGE_ORDER, USUAL_PROBABILITY
 from backend.crm.tables import (
     ALL_TABLES,
     activities,
@@ -21,6 +22,7 @@ from backend.crm.tables import (
     organizations,
     stage_changes,
 )
+from backend.db import add_row
 
 SEED = 2026
 OPEN_PATH = ["new", "qualified", "proposal", "negotiation"]
@@ -43,23 +45,42 @@ def month_day(today: date, months_back: int, day: int) -> date:
 
 # Organizations: name, industry, website, notes (about half have notes).
 ORGANIZATIONS = [
-    ("Northwind Traders", "Retail", "northwind.example",
-     "Family-owned wholesaler with 14 stores. Buys through a central purchasing team."),
+    (
+        "Northwind Traders",
+        "Retail",
+        "northwind.example",
+        "Family-owned wholesaler with 14 stores. Buys through a central purchasing team.",
+    ),
     ("Greybridge Logistics", "Logistics", "greybridge.example", None),
-    ("Tidewater Bank", "Financial services", "tidewaterbank.example",
-     "Regional bank. Any purchase over $50,000 goes to the board."),
+    (
+        "Tidewater Bank",
+        "Financial services",
+        "tidewaterbank.example",
+        "Regional bank. Any purchase over $50,000 goes to the board.",
+    ),
     ("Larkspur Health", "Healthcare", "larkspurhealth.example", None),
-    ("Summit Outdoor", "Retail", "summitoutdoor.example",
-     "Outdoor gear chain with 12 stores. Busy season starts in March."),
+    (
+        "Summit Outdoor",
+        "Retail",
+        "summitoutdoor.example",
+        "Outdoor gear chain with 12 stores. Busy season starts in March.",
+    ),
     ("Marlow & Finch", "Software", "marlowfinch.example", None),
-    ("Acme Robotics", "Manufacturing", "acmerobotics.example",
-     "Builds robot cells for food packaging lines."),
+    ("Acme Robotics", "Manufacturing", "acmerobotics.example", "Builds robot cells for food packaging lines."),
     ("Copperleaf Hotels", "Hospitality", "copperleafhotels.example", None),
-    ("Brightwater Clinics", "Healthcare", "brightwaterclinics.example",
-     "Eight clinics. IT is run by one person, Owen, who prefers email."),
+    (
+        "Brightwater Clinics",
+        "Healthcare",
+        "brightwaterclinics.example",
+        "Eight clinics. IT is run by one person, Owen, who prefers email.",
+    ),
     ("Halden Freight", "Logistics", "haldenfreight.example", None),
-    ("Pinecrest College", "Education", "pinecrest.example",
-     "Budget year starts in July. Purchases go through the college's IT committee."),
+    (
+        "Pinecrest College",
+        "Education",
+        "pinecrest.example",
+        "Budget year starts in July. Purchases go through the college's IT committee.",
+    ),
     ("Fenwick Tools", "Manufacturing", "fenwicktools.example", None),
 ]
 
@@ -113,7 +134,7 @@ class SampleDeal:
     stage: str
     close: int | tuple[int, int] | None  # days from today (open), or (months back, day) when closed
     probability: int | None = None  # set by hand
-    reached: str | None = None  # the furthest open stage a lost deal got to
+    reached: str = "new"  # the furthest open stage a lost deal got to
     last_move: int | None = None  # days ago the deal last changed stage, for open deals
     history: list = field(default_factory=list)
 
@@ -257,113 +278,169 @@ def _path(deal: SampleDeal) -> list[str]:
     return [*OPEN_PATH[: OPEN_PATH.index(deal.reached) + 1], "lost"]
 
 
-def load_sample(conn: Connection, today: date) -> None:
-    rng = random.Random(SEED)
-    start = today - timedelta(days=500)
-    created = at(start, 9)
+@dataclass
+class LoadedDeal:
+    """A sample deal as saved, for the events and activities that go with it."""
 
-    org_ids = {}
-    for name, industry, website, notes in ORGANIZATIONS:
-        org_ids[name] = conn.execute(
-            insert(organizations).values(
-                name=name,
-                industry=industry,
-                website=f"https://{website}",
-                notes=notes,
-                created_at=created,
-                updated_at=created,
-            )
-        ).inserted_primary_key[0]
+    id: int
+    name: str
+    contact_id: int | None
+    created_day: date
+    last_day: date  # the last day it was active: its close date, or today while it's open
+    won_at: datetime | None
 
+
+def _load_organizations(conn: Connection, created: datetime) -> dict[str, int]:
+    return {
+        name: add_row(
+            conn,
+            organizations,
+            name=name,
+            industry=industry,
+            website=f"https://{website}",
+            notes=notes,
+            created_at=created,
+            updated_at=created,
+        )
+        for name, industry, website, notes in ORGANIZATIONS
+    }
+
+
+def _load_contacts(conn: Connection, rng: random.Random, created: datetime, org_ids: dict[str, int]) -> dict[str, int]:
     domains = {name: website for name, _i, website, _n in ORGANIZATIONS}
-    contact_ids, first_names = {}, {}
+    contact_ids = {}
     for i, (name, org, title, status) in enumerate(CONTACTS):
         first, last = name.split(" ", 1)
         domain = domains[org] if org else "mailbox.example"
-        contact_ids[name] = conn.execute(
-            insert(contacts).values(
-                name=name,
-                email=f"{first.lower()}.{last.lower()}@{domain}",
-                phone=f"{rng.choice(['212', '312', '415', '617', '206', '303'])}-555-01{i + 10:02d}",
-                job_title=title,
-                organization_id=org_ids[org] if org else None,
-                status=status,
-                created_at=created,
-                updated_at=created,
-            )
-        ).inserted_primary_key[0]
-        first_names[contact_ids[name]] = first
+        contact_ids[name] = add_row(
+            conn,
+            contacts,
+            name=name,
+            email=f"{first.lower()}.{last.lower()}@{domain}",
+            phone=f"{rng.choice(['212', '312', '415', '617', '206', '303'])}-555-01{i + 10:02d}",
+            job_title=title,
+            organization_id=org_ids[org] if org else None,
+            status=status,
+            created_at=created,
+            updated_at=created,
+        )
+    return contact_ids
 
-    deal_ids, deal_info = {}, {}
-    positions = {stage: 0 for stage in STAGE_ORDER}
-    first_win: dict[int, tuple[datetime, int, str]] = {}
+
+def _last_move_day(deal: SampleDeal, close_date: date | None, today: date, rng: random.Random) -> date:
+    if deal.stage in CLOSED_STAGES and close_date is not None:
+        return close_date
+    return today - timedelta(days=deal.last_move or rng.randint(20, 45))
+
+
+def _load_stage_changes(
+    conn: Connection,
+    rng: random.Random,
+    today: date,
+    deal_id: int,
+    steps: list[tuple[str, str]],
+    days: list[date],
+    created_at: datetime,
+) -> datetime:
+    """Records each step with its day. Returns when the last one happened."""
+    changed_at = created_at
+    for (from_stage, to_stage), day in zip(steps, days, strict=True):
+        when = at(day, rng.randint(9, 17), rng.choice([5, 12, 20, 35, 40, 50]))
+        if day >= today:
+            when = at(today, 0, 5)
+        changed_at = max(when, changed_at + timedelta(minutes=1))
+        conn.execute(
+            insert(stage_changes).values(
+                deal_id=deal_id, from_stage=from_stage, to_stage=to_stage, changed_at=changed_at
+            )
+        )
+    return changed_at
+
+
+def _load_deal(
+    conn: Connection,
+    rng: random.Random,
+    today: date,
+    deal: SampleDeal,
+    position: int,
+    organization_id: int | None,
+    contact_id: int | None,
+) -> LoadedDeal:
+    close_date = _close_date(deal, today)
+    steps = list(pairwise(_path(deal)))
+    # When each stage was reached, ending at the last move.
+    days = []
+    day = _last_move_day(deal, close_date, today, rng)
+    for _step in steps:
+        days.append(day)
+        day -= timedelta(days=rng.randint(6, 20))
+    days.reverse()
+    created_day = day - timedelta(days=rng.randint(3, 10))
+    created_at = at(created_day, rng.randint(9, 16), rng.choice([0, 15, 30, 45]))
+
+    deal_id = add_row(
+        conn,
+        deals,
+        name=deal.name,
+        organization_id=organization_id,
+        contact_id=contact_id,
+        stage=deal.stage,
+        value=deal.value,
+        probability=deal.probability if deal.probability is not None else USUAL_PROBABILITY[deal.stage],
+        close_date=close_date,
+        position=position,
+        created_at=created_at,
+        updated_at=created_at,
+    )
+    changed_at = _load_stage_changes(conn, rng, today, deal_id, steps, days, created_at)
+    return LoadedDeal(
+        id=deal_id,
+        name=deal.name,
+        contact_id=contact_id,
+        created_day=created_day,
+        last_day=close_date if deal.stage in CLOSED_STAGES and close_date is not None else today,
+        won_at=changed_at if deal.stage == "won" else None,
+    )
+
+
+def _load_deals(
+    conn: Connection, rng: random.Random, today: date, org_ids: dict[str, int], contact_ids: dict[str, int]
+) -> list[LoadedDeal]:
+    positions = dict.fromkeys(STAGE_ORDER, 0)
+    loaded = []
     for deal in DEALS:
-        close_date = _close_date(deal, today)
-        path = _path(deal)
-        # When each stage was reached, ending at the last move.
-        if deal.stage in ("won", "lost"):
-            end = close_date
-        else:
-            end = today - timedelta(days=deal.last_move or rng.randint(20, 45))
-        moves = []
-        day = end
-        for _stage in reversed(path[1:]):
-            moves.append(day)
-            day -= timedelta(days=rng.randint(6, 20))
-        moves.reverse()
-        created_day = day - timedelta(days=rng.randint(3, 10))
-        created_at = at(created_day, rng.randint(9, 16), rng.choice([0, 15, 30, 45]))
-
-        deal_id = conn.execute(
-            insert(deals).values(
-                name=deal.name,
-                organization_id=org_ids[deal.organization] if deal.organization else None,
-                contact_id=contact_ids[deal.contact] if deal.contact else None,
-                stage=deal.stage,
-                value=deal.value,
-                probability=deal.probability if deal.probability is not None else USUAL_PROBABILITY[deal.stage],
-                close_date=close_date,
-                position=positions[deal.stage],
-                created_at=created_at,
-                updated_at=created_at,
-            )
-        ).inserted_primary_key[0]
+        organization_id = org_ids[deal.organization] if deal.organization else None
+        contact_id = contact_ids[deal.contact] if deal.contact else None
+        loaded.append(_load_deal(conn, rng, today, deal, positions[deal.stage], organization_id, contact_id))
         positions[deal.stage] += 1
-        deal_ids[deal.name] = deal_id
+    return loaded
 
-        changed_at = created_at
-        for from_stage, to_stage, move_day in zip(path, path[1:], moves):
-            when = at(move_day, rng.randint(9, 17), rng.choice([5, 12, 20, 35, 40, 50]))
-            if move_day >= today:
-                when = at(today, 0, 5)
-            changed_at = max(when, changed_at + timedelta(minutes=1))
-            conn.execute(
-                insert(stage_changes).values(
-                    deal_id=deal_id, from_stage=from_stage, to_stage=to_stage, changed_at=changed_at
-                )
-            )
-        if deal.stage == "won":
-            contact_id = contact_ids[deal.contact]
-            if contact_id not in first_win or changed_at < first_win[contact_id][0]:
-                first_win[contact_id] = (changed_at, deal_id, deal.name)
-        deal_info[deal_id] = {
-            "contact_id": contact_ids[deal.contact] if deal.contact else None,
-            "from": created_day,
-            "to": close_date if deal.stage in ("won", "lost") else today,
-        }
 
-    # Every won deal's main contact became a customer when their first deal was won.
-    for contact_id, (when, deal_id, deal_name) in first_win.items():
+def _load_became_customer(conn: Connection, loaded: list[LoadedDeal]) -> None:
+    """Every won deal's main contact became a customer when their first deal was won."""
+    first_win: dict[int, tuple[datetime, LoadedDeal]] = {}
+    for deal in loaded:
+        if deal.won_at is None or deal.contact_id is None:
+            continue
+        if deal.contact_id not in first_win or deal.won_at < first_win[deal.contact_id][0]:
+            first_win[deal.contact_id] = (deal.won_at, deal)
+    for contact_id, (won_at, deal) in first_win.items():
         conn.execute(
             insert(contact_events).values(
                 contact_id=contact_id,
                 kind="became_customer",
-                deal_id=deal_id,
-                deal_name=deal_name,
-                occurred_at=when,
+                deal_id=deal.id,
+                deal_name=deal.name,
+                occurred_at=won_at,
             )
         )
 
+
+def _load_activities(
+    conn: Connection, rng: random.Random, today: date, contact_ids: dict[str, int], loaded: list[LoadedDeal]
+) -> None:
+    deal_ids = {deal.name: deal.id for deal in loaded}
+    first_names = {contact_id: name.split(" ")[0] for name, contact_id in contact_ids.items()}
     rows = []
 
     def add(kind, record, description, type_, occurred, follow_up=None, done=False):
@@ -391,24 +468,23 @@ def load_sample(conn: Connection, today: date) -> None:
     window_start = today - timedelta(days=180)
     window_end = today - timedelta(days=7)
     deal_targets = []
-    for name, deal_id in deal_ids.items():
-        info = deal_info[deal_id]
-        first_day = max(info["from"], window_start)
-        last_day = min(info["to"], window_end)
+    for deal in loaded:
+        first_day = max(deal.created_day, window_start)
+        last_day = min(deal.last_day, window_end)
         if first_day <= last_day:
-            deal_targets.append((name, deal_id, first_day, last_day))
+            deal_targets.append((deal, first_day, last_day))
     contact_names = [c[0] for c in CONTACTS]
 
     done_left = 6
     while len(rows) < 120:
         type_ = rng.choice(["call", "email", "note"])
         if rng.random() < 0.65:
-            name, deal_id, first_day, last_day = rng.choice(deal_targets)
-            contact_id = deal_info[deal_id]["contact_id"]
-            if contact_id is None:
+            deal, first_day, last_day = rng.choice(deal_targets)
+            if deal.contact_id is None:
                 type_ = "note"  # nobody to call or email yet
-            text = rng.choice(DEAL_NOTES[type_]).format(first=first_names.get(contact_id, ""))
-            kind, record = "deal", name
+            first = first_names[deal.contact_id] if deal.contact_id is not None else ""
+            text = rng.choice(DEAL_NOTES[type_]).format(first=first)
+            kind, record = "deal", deal.name
         else:
             record = rng.choice(contact_names)
             text = rng.choice(CONTACT_NOTES[type_]).format(first=record.split(" ")[0])
@@ -425,24 +501,84 @@ def load_sample(conn: Connection, today: date) -> None:
     conn.execute(insert(activities), rows)
 
 
+def load_sample(conn: Connection, today: date) -> None:
+    # Everything draws from the one generator, so the order here decides the data.
+    rng = random.Random(SEED)
+    created = at(today - timedelta(days=500), 9)
+    org_ids = _load_organizations(conn, created)
+    contact_ids = _load_contacts(conn, rng, created, org_ids)
+    loaded = _load_deals(conn, rng, today, org_ids, contact_ids)
+    _load_became_customer(conn, loaded)
+    _load_activities(conn, rng, today, contact_ids, loaded)
+
+
 def load_large(conn: Connection, today: date) -> None:
     """300 organizations, 300 contacts, 300 deals and 2,000 activities, for the speed tests."""
     rng = random.Random(SEED + 1)
     created = at(today - timedelta(days=400), 9)
-    industries = ["Software", "Manufacturing", "Healthcare", "Retail", "Logistics",
-                  "Financial services", "Education", "Hospitality"]
-    words = ["North", "Grey", "Tide", "Lark", "Summit", "Marlow", "Acme", "Copper", "Bright", "Hal",
-             "Pine", "Fen", "Oak", "River", "Stone", "Silver", "Harbor", "Maple", "Cedar", "Iron"]
-    kinds = ["Traders", "Logistics", "Bank", "Health", "Outdoor", "Partners", "Robotics", "Hotels",
-             "Clinics", "Freight", "College", "Tools", "Foods", "Energy", "Labs"]
+    industries = [
+        "Software",
+        "Manufacturing",
+        "Healthcare",
+        "Retail",
+        "Logistics",
+        "Financial services",
+        "Education",
+        "Hospitality",
+    ]
+    words = [
+        "North",
+        "Grey",
+        "Tide",
+        "Lark",
+        "Summit",
+        "Marlow",
+        "Acme",
+        "Copper",
+        "Bright",
+        "Hal",
+        "Pine",
+        "Fen",
+        "Oak",
+        "River",
+        "Stone",
+        "Silver",
+        "Harbor",
+        "Maple",
+        "Cedar",
+        "Iron",
+    ]
+    kinds = [
+        "Traders",
+        "Logistics",
+        "Bank",
+        "Health",
+        "Outdoor",
+        "Partners",
+        "Robotics",
+        "Hotels",
+        "Clinics",
+        "Freight",
+        "College",
+        "Tools",
+        "Foods",
+        "Energy",
+        "Labs",
+    ]
 
     org_rows = []
     for i in range(300):
         name = f"{rng.choice(words)}{rng.choice(words).lower()} {rng.choice(kinds)} {i + 1}"
-        org_rows.append({
-            "name": name, "industry": rng.choice(industries), "website": f"https://org{i + 1}.example",
-            "notes": "Large test set." if i % 2 else None, "created_at": created, "updated_at": created,
-        })
+        org_rows.append(
+            {
+                "name": name,
+                "industry": rng.choice(industries),
+                "website": f"https://org{i + 1}.example",
+                "notes": "Large test set." if i % 2 else None,
+                "created_at": created,
+                "updated_at": created,
+            }
+        )
     conn.execute(insert(organizations), org_rows)
     org_ids = [r.id for r in conn.execute(organizations.select().with_only_columns(organizations.c.id))]
 
@@ -451,13 +587,18 @@ def load_large(conn: Connection, today: date) -> None:
     contact_rows = []
     for i in range(300):
         first, last = rng.choice(firsts), rng.choice(lasts)
-        contact_rows.append({
-            "name": f"{first} {last} {i + 1}", "email": f"person{i + 1}@large.example",
-            "phone": f"212-555-01{i % 100:02d}", "job_title": rng.choice(["Buyer", "Director", "Manager", None]),
-            "organization_id": rng.choice(org_ids) if i % 10 else None,
-            "status": rng.choice(["lead", "qualified", "customer"]),
-            "created_at": created, "updated_at": created,
-        })
+        contact_rows.append(
+            {
+                "name": f"{first} {last} {i + 1}",
+                "email": f"person{i + 1}@large.example",
+                "phone": f"212-555-01{i % 100:02d}",
+                "job_title": rng.choice(["Buyer", "Director", "Manager", None]),
+                "organization_id": rng.choice(org_ids) if i % 10 else None,
+                "status": rng.choice(["lead", "qualified", "customer"]),
+                "created_at": created,
+                "updated_at": created,
+            }
+        )
     conn.execute(insert(contacts), contact_rows)
     contact_ids = [r.id for r in conn.execute(contacts.select().with_only_columns(contacts.c.id))]
 
@@ -469,12 +610,20 @@ def load_large(conn: Connection, today: date) -> None:
             close = today - timedelta(days=rng.randint(0, 360))
         else:
             close = today + timedelta(days=rng.randint(-20, 120))
-        deal_rows.append({
-            "name": f"Large deal {i + 1}", "organization_id": rng.choice(org_ids),
-            "contact_id": rng.choice(contact_ids) if i % 7 else None, "stage": stage,
-            "value": rng.randint(1, 120) * 1000, "probability": USUAL_PROBABILITY[stage],
-            "close_date": close, "position": positions[stage], "created_at": created, "updated_at": created,
-        })
+        deal_rows.append(
+            {
+                "name": f"Large deal {i + 1}",
+                "organization_id": rng.choice(org_ids),
+                "contact_id": rng.choice(contact_ids) if i % 7 else None,
+                "stage": stage,
+                "value": rng.randint(1, 120) * 1000,
+                "probability": USUAL_PROBABILITY[stage],
+                "close_date": close,
+                "position": positions[stage],
+                "created_at": created,
+                "updated_at": created,
+            }
+        )
         positions[stage] += 1
     conn.execute(insert(deals), deal_rows)
     deal_rows_db = conn.execute(deals.select().with_only_columns(deals.c.id, deals.c.stage)).all()
@@ -486,10 +635,16 @@ def load_large(conn: Connection, today: date) -> None:
             continue
         path = _path(SampleDeal("", None, None, 0, row.stage, None, reached="proposal"))
         when = at(today - timedelta(days=200), 10)
-        for from_stage, to_stage in zip(path, path[1:]):
+        for from_stage, to_stage in pairwise(path):
             when += timedelta(days=rng.randint(3, 20))
-            change_rows.append({"deal_id": row.id, "from_stage": from_stage, "to_stage": to_stage,
-                                "changed_at": min(when, at(today - timedelta(days=1), 10))})
+            change_rows.append(
+                {
+                    "deal_id": row.id,
+                    "from_stage": from_stage,
+                    "to_stage": to_stage,
+                    "changed_at": min(when, at(today - timedelta(days=1), 10)),
+                }
+            )
     conn.execute(insert(stage_changes), change_rows)
 
     activity_rows = []
@@ -497,11 +652,17 @@ def load_large(conn: Connection, today: date) -> None:
         on_deal = i % 2 == 0
         occurred = at(today - timedelta(days=rng.randint(1, 180)), rng.randint(9, 17))
         follow_up = today + timedelta(days=rng.randint(-10, 30)) if i % 20 == 0 else None
-        activity_rows.append({
-            "type": rng.choice(["call", "email", "note"]),
-            "contact_id": None if on_deal else rng.choice(contact_ids),
-            "deal_id": rng.choice(deal_ids) if on_deal else None,
-            "description": f"Large set activity {i + 1}", "occurred_at": occurred,
-            "follow_up_date": follow_up, "done": False, "created_at": occurred, "updated_at": occurred,
-        })
+        activity_rows.append(
+            {
+                "type": rng.choice(["call", "email", "note"]),
+                "contact_id": None if on_deal else rng.choice(contact_ids),
+                "deal_id": rng.choice(deal_ids) if on_deal else None,
+                "description": f"Large set activity {i + 1}",
+                "occurred_at": occurred,
+                "follow_up_date": follow_up,
+                "done": False,
+                "created_at": occurred,
+                "updated_at": occurred,
+            }
+        )
     conn.execute(insert(activities), activity_rows)

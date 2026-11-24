@@ -32,21 +32,22 @@ export function Combobox({ control, labelId, noun, options, value, onChange, inp
     return all.filter((item) => item.id !== null && item.label.toLowerCase().includes(needle));
   }, [all, query]);
 
-  const { isOpen, closeMenu, getMenuProps, getInputProps, getItemProps, getToggleButtonProps, highlightedIndex } = useCombobox<Item>({
-    items,
-    inputId: control.id,
-    labelId,
-    selectedItem: selected,
-    itemToString: (item) => (item && item.id !== null ? item.label : ""),
-    itemToKey: (item) => item?.id ?? "none",
-    onSelectedItemChange: ({ selectedItem }) => onChange(selectedItem?.id ?? null),
-    onInputValueChange: ({ inputValue, type }) => {
-      if (type === useCombobox.stateChangeTypes.InputChange) setQuery(inputValue);
-    },
-    onIsOpenChange: ({ isOpen: open }) => {
-      if (!open) setQuery("");
-    },
-  });
+  const { isOpen, closeMenu, getMenuProps, getInputProps, getItemProps, getToggleButtonProps, highlightedIndex } =
+    useCombobox<Item>({
+      items,
+      inputId: control.id,
+      labelId,
+      selectedItem: selected,
+      itemToString: (item) => (item && item.id !== null ? item.label : ""),
+      itemToKey: (item) => item?.id ?? "none",
+      onSelectedItemChange: ({ selectedItem }) => onChange(selectedItem?.id ?? null),
+      onInputValueChange: ({ inputValue, type }) => {
+        if (type === useCombobox.stateChangeTypes.InputChange) setQuery(inputValue);
+      },
+      onIsOpenChange: ({ isOpen: open }) => {
+        if (!open) setQuery("");
+      },
+    });
 
   return (
     // While the list is open, Escape closes the list, not the dialog around it (see Dialog.tsx).
@@ -93,7 +94,9 @@ export function Combobox({ control, labelId, noun, options, value, onChange, inp
               </li>
             ))
           ) : (
-            <li className={styles.empty}>No {noun} match "{query}"</li>
+            <li className={styles.empty}>
+              No {noun} match "{query}"
+            </li>
           ))}
       </ul>
     </div>

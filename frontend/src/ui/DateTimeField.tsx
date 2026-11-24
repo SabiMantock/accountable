@@ -29,12 +29,22 @@ export function DateTimeField({ label, date, onDateChange, timeProps, error }: P
           <span id={`${id}-date`} className="sr-only">
             {label}, date
           </span>
-          <DateField control={{ id: `${id}-date-button`, "aria-invalid": false }} labelId={`${id}-date`} value={date} onChange={onDateChange} />
+          <DateField
+            control={{ id: `${id}-date-button`, "aria-invalid": false }}
+            labelId={`${id}-date`}
+            value={date}
+            onChange={onDateChange}
+          />
         </div>
         <label className="sr-only" htmlFor={`${id}-time`}>
           {label}, time (24-hour)
         </label>
-        <TimeInput id={`${id}-time`} aria-invalid={Boolean(error)} aria-describedby={error ? errorId : undefined} {...timeProps} />
+        <TimeInput
+          id={`${id}-time`}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? errorId : undefined}
+          {...timeProps}
+        />
       </div>
       {error ? (
         <p className={fieldStyles.error} id={errorId}>

@@ -54,7 +54,13 @@ describe("stageAutofill", () => {
 
 describe("dealEdit", () => {
   const saved = { stage: "negotiation" as const };
-  const form = { name: "Acme renewal", stage: "negotiation" as const, value: 1000, probability: 55, close_date: "2026-11-10" };
+  const form = {
+    name: "Acme renewal",
+    stage: "negotiation" as const,
+    value: 1000,
+    probability: 55,
+    close_date: "2026-11-10",
+  };
 
   it("sends only the changed fields when the stage stays the same", () => {
     expect(dealEdit(form, { name: "Acme renewal" }, saved)).toEqual({ name: "Acme renewal" });
@@ -69,13 +75,20 @@ describe("dealEdit", () => {
 
   it("sends a close date cleared after the stage changed", () => {
     const won = { ...form, stage: "won" as const, probability: 100, close_date: null };
-    expect(dealEdit(won, { stage: "won", probability: 100 }, { stage: "negotiation" })).toEqual({ stage: "won", probability: 100, close_date: null });
+    expect(dealEdit(won, { stage: "won", probability: 100 }, { stage: "negotiation" })).toEqual({
+      stage: "won",
+      probability: 100,
+      close_date: null,
+    });
   });
 
   it("with the stage chosen and then put back, sends only what changed", () => {
     // Won filled 100% and today, then Negotiation filled 70% and left today: the form shows both.
     const back = { ...form, probability: 70, close_date: "2026-11-15" };
-    expect(dealEdit(back, { probability: 70, close_date: "2026-11-15" }, saved)).toEqual({ probability: 70, close_date: "2026-11-15" });
+    expect(dealEdit(back, { probability: 70, close_date: "2026-11-15" }, saved)).toEqual({
+      probability: 70,
+      close_date: "2026-11-15",
+    });
   });
 
   it("never sends what it wasn't given: name, value and the links go only when changed", () => {

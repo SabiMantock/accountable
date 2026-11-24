@@ -22,7 +22,12 @@ const STATUS_ORDER = STATUSES.map((s) => s.key);
 
 const COLUMNS: Column<ContactRow>[] = [
   { id: "name", header: "Name", value: (c) => c.name, cell: (c) => <Link to={`/contacts/${c.id}`}>{c.name}</Link> },
-  { id: "status", header: "Status", value: (c) => STATUS_ORDER.indexOf(c.status), cell: (c) => <StatusBadge status={c.status} /> },
+  {
+    id: "status",
+    header: "Status",
+    value: (c) => STATUS_ORDER.indexOf(c.status),
+    cell: (c) => <StatusBadge status={c.status} />,
+  },
   {
     id: "organization",
     header: "Organization",
@@ -61,11 +66,14 @@ export function ContactsPage() {
     onDeleted: (c) => toast({ message: `${c.name} deleted` }),
   });
 
-  const all = contacts.data ?? [];
+  const all = useMemo(() => contacts.data ?? [], [contacts.data]);
   // The counts follow the search, so each one matches the rows its filter shows.
   const counts = useMemo(() => {
     const found = all.filter((c) => matchesSearch(searchFields(c), query));
-    return { all: found.length, ...Object.fromEntries(STATUS_ORDER.map((s) => [s, found.filter((c) => c.status === s).length])) };
+    return {
+      all: found.length,
+      ...Object.fromEntries(STATUS_ORDER.map((s) => [s, found.filter((c) => c.status === s).length])),
+    };
   }, [all, query]) as Record<ContactStatus | "all", number>;
   const rows = useMemo(() => (status ? all.filter((c) => c.status === status) : all), [all, status]);
 

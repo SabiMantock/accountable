@@ -103,7 +103,9 @@ def test_shared_move_cases(client, make, case):
         for name in reversed(names):  # each new deal goes to the top
             ids[name] = make.deal(name, stage=stage)["id"]
     move = case["move"]
-    response = client.post(f"/api/deals/{ids[move['card']]}/move", json={"stage": move["stage"], "index": move["index"]})
+    response = client.post(
+        f"/api/deals/{ids[move['card']]}/move", json={"stage": move["stage"], "index": move["index"]}
+    )
     assert response.status_code == 200
     for stage in {*case["columns"], *case["expected"]}:
         assert positions(client, stage) == case["expected"].get(stage, []), stage

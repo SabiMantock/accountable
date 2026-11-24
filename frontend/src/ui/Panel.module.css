@@ -1,1 +1,6 @@
-.panel { min-width: 0; padding: 24px; border-radius: var(--r-panel); background: var(--panel); }
+.panel {
+  min-width: 0;
+  padding: 24px;
+  border-radius: var(--r-panel);
+  background: var(--panel);
+}

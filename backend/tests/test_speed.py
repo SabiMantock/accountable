@@ -23,12 +23,18 @@ def large(tmp_path_factory):
     with engine.begin() as conn:
         load_large(conn, date.today())
         busiest_deal = conn.execute(
-            select(activities.c.deal_id).where(activities.c.deal_id.is_not(None))
-            .group_by(activities.c.deal_id).order_by(func.count().desc()).limit(1)
+            select(activities.c.deal_id)
+            .where(activities.c.deal_id.is_not(None))
+            .group_by(activities.c.deal_id)
+            .order_by(func.count().desc())
+            .limit(1)
         ).scalar_one()
         busiest_contact = conn.execute(
-            select(deals.c.contact_id).where(deals.c.contact_id.is_not(None))
-            .group_by(deals.c.contact_id).order_by(func.count().desc()).limit(1)
+            select(deals.c.contact_id)
+            .where(deals.c.contact_id.is_not(None))
+            .group_by(deals.c.contact_id)
+            .order_by(func.count().desc())
+            .limit(1)
         ).scalar_one()
     engine.dispose()
     with local_client(create_app(db_path=path)) as client:

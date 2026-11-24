@@ -265,6 +265,7 @@ Chrome  --->  Vite dev server (React app)  --- /api --->  FastAPI  --->  SQLite 
 package.json        npm scripts, with frontend/ as a workspace
 scripts/dev.mjs     starts both servers and opens the browser
 scripts/test.mjs    runs the three test suites in turn
+scripts/check.mjs   runs every check in turn, the tests included
 frontend/           React 19, Vite 8 and TypeScript 7
   src/features/     one folder per area: its pages, forms, data hooks and logic
   src/ui/           generic pieces that know nothing about deals or contacts
@@ -293,6 +294,9 @@ pyproject.toml, uv.lock
 | `npm run dev` | Runs `scripts/dev.mjs`, which uses only Node's built-in modules so it can work before anything is installed. It checks for Node 24+ and uv, and checks that ports 8000 and 5173 are free. If `node_modules` is missing it runs `npm install`. Then it starts the backend with `uv run uvicorn` (uv installs Python 3.12 and the Python packages by itself), waits until `GET /api/health` answers, starts Vite and opens the dashboard in Chrome, or in the default browser if Chrome isn't found. Ctrl+C stops both, on Windows too |
 | `npm test` | Runs `scripts/test.mjs`: Vitest, pytest and Playwright Test in turn, all three even when one fails. It prints PASS or FAIL for each and exits 1 if any failed. A test left with `.only` fails the run. On a Mac it keeps the computer awake until the run ends |
 | `npm run test:unit`, `test:backend`, `test:e2e` | One suite each |
+| `npm run check` | Runs `scripts/check.mjs`: Prettier, ESLint, ruff format, ruff check, tsc, ty, gitleaks and `npm test` in turn, all of them even when one fails. It prints PASS or FAIL for each and exits 1 if any failed. Needs gitleaks installed |
+| `npm run check:quick` | The same checks without the end-to-end tests |
+| `npm run format` | Formats the frontend with Prettier and the backend with ruff |
 | `npm run seed` | `uv run python -m backend.cli seed`: asks for `yes`, then replaces everything with fresh sample data in one transaction |
 | `npm run clear` | `uv run python -m backend.cli clear`: asks for `yes`, then deletes everything in one transaction |
 
@@ -324,7 +328,8 @@ Popular, well-supported libraries, as `TECH_STACK.md` asks.
 | Icons | Lucide (`lucide-react`) |
 | Fonts, served locally | Fontsource: `@fontsource-variable/instrument-sans`, `@fontsource/instrument-serif`, `@fontsource-variable/jetbrains-mono` |
 | Backend | FastAPI, Pydantic, SQLAlchemy Core, Uvicorn |
-| Tests | Vitest; pytest with `time-machine` (fixed dates and time zones) and `httpx2` (for FastAPI's TestClient); Playwright Test with `@axe-core/playwright` |
+| Checks | Prettier; ESLint with typescript-eslint, react-hooks and jsx-a11y; ruff; ty; gitleaks |
+| Tests | Vitest with Testing Library, jsdom and V8 coverage; pytest with pytest-cov, `time-machine` (fixed dates and time zones) and `httpx2` (for FastAPI's TestClient); Playwright Test with `@axe-core/playwright` |
 
 Styling is plain CSS: design tokens as CSS custom properties in one file, and a CSS module per component. No CSS framework.
 
@@ -497,7 +502,7 @@ The board uses mockup A's lanes inside mockup B's frame, as in `d-chosen.html`.
 - The deal form updates the probability, and the close date for Won and Lost, when the stage changes (STAGE-3). It shows the expected revenue as the value and probability change.
 - An edit sends only the fields that changed. After a change of stage, it also sends the probability and close date the form shows, so a value set back to the saved one is kept rather than replaced by the new stage's default.
 - The organization and contact pickers are searchable comboboxes with a "None" option. The industry field suggests the industries already in use through a native `<datalist>`.
-- A date field is a button showing the date as "14 Nov 2026" that opens a calendar in a popover, with "Clear date" for optional dates. The calendar's day buttons read like "Sunday, 1 Nov 2026". A time is a 24-hour `HH:MM` text field, since Chrome's own time input can be 12-hour.
+- A date field is a button showing the date as "14 Nov 2026" that opens a calendar in a popover, with focus on the chosen day or today, and "Clear date" for optional dates. The calendar's day buttons read like "Sunday, 1 Nov 2026". A time is a 24-hour `HH:MM` text field, since Chrome's own time input can be 12-hour.
 - An error from the server shows under its field, marks the field invalid and describes it for screen readers, and the first one takes focus (UI-5). The activity type's choices are a radio group, so an error marks them as a whole.
 
 ## Visual design
@@ -597,11 +602,23 @@ A **large set** (300 organizations, 300 contacts, 300 deals and 2,000 activities
 
 ## Testing
 
-`npm test` runs all three suites and fails if any test fails:
+`npm test` runs all three suites and fails if any test fails, or if the unit tests cover less than 80% of the frontend or of the backend. Every source file counts, whether or not a test loads it: statements, branches, functions and lines each for the frontend, and lines and branches together for the backend.
 
-- **Vitest** for the frontend's logic: money and date formatting (in the Los Angeles and Auckland time zones too), the pipeline's totals and `applyMove`, where a drop lands, the late and overdue rules, the delete message wording, table sorting and search, the API client's errors and the forms' server errors. A Vitest test also type-checks the frontend and the end-to-end tests with `tsc`, which rules out unused imports, variables and parameters.
+- **Vitest** for the frontend's components, with only `fetch` replaced: what each page, form and dialog shows, what it sends and what it does when the server refuses. And for its logic: money and date formatting (in the Los Angeles and Auckland time zones too), the pipeline's totals and `applyMove`, where a drop lands, the late and overdue rules, the delete message wording, table sorting and search, the API client's errors and the forms' server errors. A Vitest test also type-checks the frontend and the end-to-end tests with `tsc`, which rules out unused imports, variables and parameters.
 - **pytest** for the backend: each endpoint, the STAGE rules on every route, the delete rules and counts, the timelines, every dashboard figure against data built for the test, the sample data's promises for several "todays", and the seed and clear commands with and without `yes`. Every route that changes data is listed in one place, and each is checked to commit before it replies, to refuse a foreign `Host` and to refuse a body another site could send. Saves at the same time are checked to wait for each other. Checks on the code and docs: no backend module imports what it doesn't use, every requirement ID in this spec is traced in a plan, and every `npx` tool in `.mcp.json` names an exact version. Each test gets a fresh database.
 - **Playwright Test** in Chrome (`channel: "chrome"`), for every section and action as a salesperson would use them, including the keyboard-only routes. The tests start their own backend and frontend on ports 8100 and 5273, with their own database in the system's temp folder, deleted at the start of each run. Before each test, the reset route loads the sample, empty or large data. Tests run one at a time. Every page and open dialog is checked with axe for WCAG 2.1 A and AA problems, and a test fails on any unexpected error in the browser's console or any request that leaves 127.0.0.1. The startup test runs `scripts/dev.mjs` on ports 8200 and 5373. Per-test traces are off; `npx playwright test --trace on` records them.
+
+## Checks
+
+`npm run check` runs each of these and fails if any of them fails. `npm run check:quick` leaves out the end-to-end tests.
+
+- **Formatting:** Prettier for `frontend/` and ruff format for `backend/`, both with lines of up to 120 characters.
+- **Linting:** ESLint for `frontend/`, with the recommended rules of ESLint, typescript-eslint, react-hooks and jsx-a11y; a warning fails. ruff check for `backend/`, with its default rules. Cyclomatic complexity is at most 15 per function in both (ESLint's `complexity`, ruff's C901).
+- **Types:** tsc for `frontend/` and ty for `backend/`. The frontend is built and checked with TypeScript 7. TypeScript 6 is installed at the repo root for typescript-eslint, which can't use 7 yet.
+- **Secrets:** gitleaks twice. Over the git history, with its default rules, so a `.env` that has ever been committed is found. And over the files on disk, where the git-ignored `.env` is allowed (`.gitleaks-dir.toml`).
+- **Tests:** `npm test`, above.
+
+No rule is switched off, for the whole repo or for a line.
 
 ## Mockups
 

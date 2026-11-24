@@ -57,7 +57,9 @@ export function ConfirmDelete({ open, onOpenChange, message, onConfirm }: Props)
           }}
         >
           <AlertDialog.Title className={styles.title}>{message?.title ?? "Delete"}</AlertDialog.Title>
-          <AlertDialog.Description className={own.detail}>{message ? message.detail : "Checking what's linked to it"}</AlertDialog.Description>
+          <AlertDialog.Description className={own.detail}>
+            {message ? message.detail : "Checking what's linked to it"}
+          </AlertDialog.Description>
           {error ? (
             <p className={own.error} role="alert">
               {error}

@@ -1,5 +1,5 @@
 import { ArrowRight, Check, Clock, Mail, Pencil, Phone, StickyNote, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Link } from "react-router";
 import { activityDelete } from "../../lib/deleteMessages";
 import { formatDate, formatDateTime } from "../../lib/format";
@@ -67,7 +67,11 @@ export function Timeline({ entries, emptyMessage }: { entries: TimelineEntry[]; 
                   <p>Became a customer</p>
                   <p className={styles.deal}>
                     Won{" "}
-                    {entry.deal_id ? <Link to={`/deals/${entry.deal_id}`}>{entry.deal_name}</Link> : <span>{entry.deal_name}</span>}
+                    {entry.deal_id ? (
+                      <Link to={`/deals/${entry.deal_id}`}>{entry.deal_name}</Link>
+                    ) : (
+                      <span>{entry.deal_name}</span>
+                    )}
                   </p>
                 </div>
               </>
@@ -88,7 +92,15 @@ function DealLabel({ deal }: { deal: { id: number; name: string } }) {
   );
 }
 
-function ActivityEntry({ entry, onEdit, onDelete }: { entry: Extract<TimelineEntry, { kind: "activity" }>; onEdit: () => void; onDelete: () => void }) {
+function ActivityEntry({
+  entry,
+  onEdit,
+  onDelete,
+}: {
+  entry: Extract<TimelineEntry, { kind: "activity" }>;
+  onEdit: () => void;
+  onDelete: () => void;
+}) {
   const Icon = TYPE_ICONS[entry.type];
   const name = `${entry.type} from ${formatDate(new Date(entry.occurred_at))}`;
   return (
@@ -106,7 +118,13 @@ function ActivityEntry({ entry, onEdit, onDelete }: { entry: Extract<TimelineEnt
       </div>
       <div className={styles.entryActions}>
         <IconButton size="sm" label={`Edit ${name}`} icon={<Pencil aria-hidden="true" />} onClick={onEdit} />
-        <IconButton size="sm" tone="danger" label={`Delete ${name}`} icon={<Trash2 aria-hidden="true" />} onClick={onDelete} />
+        <IconButton
+          size="sm"
+          tone="danger"
+          label={`Delete ${name}`}
+          icon={<Trash2 aria-hidden="true" />}
+          onClick={onDelete}
+        />
       </div>
     </>
   );
@@ -117,6 +135,7 @@ function FollowUpChip({ activity }: { activity: Activity }) {
   const update = useUpdateActivity();
   const toast = useToast();
   const overdue = !activity.done && followUpBucket(activity.follow_up_date!) === "overdue";
+  const checkboxId = useId();
   return (
     <div className={[styles.chip, overdue ? styles.overdue : "", activity.done ? styles.done : ""].join(" ")}>
       {overdue ? <Clock aria-hidden="true" /> : null}
@@ -124,14 +143,18 @@ function FollowUpChip({ activity }: { activity: Activity }) {
         Follow up {formatDate(activity.follow_up_date!)}
         {overdue ? <span className="sr-only">, overdue</span> : null}
       </span>
-      <label className={styles.doneLabel}>
+      <label className={styles.doneLabel} htmlFor={checkboxId}>
         <Checkbox
+          id={checkboxId}
           checked={activity.done}
           tone={overdue ? "onAlert" : "default"}
           label={`Done: ${activity.description}`}
           disabled={update.isPending}
           onChange={(done) =>
-            update.mutate({ id: activity.id, done }, { onError: (error) => toast({ message: errorMessage(error), tone: "error" }) })
+            update.mutate(
+              { id: activity.id, done },
+              { onError: (error) => toast({ message: errorMessage(error), tone: "error" }) },
+            )
           }
         />
         <span aria-hidden="true">Done</span>

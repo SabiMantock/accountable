@@ -1,22 +1,57 @@
 /* The board fills the window's height, with 24 pixels below the lanes as on every
    other side, and each lane scrolls on its own (PIPE-2). */
-main:has(.pipeline) { padding-bottom: 24px; }
+main:has(.pipeline) {
+  padding-bottom: 24px;
+}
 .pipeline {
   display: flex;
   flex-direction: column;
   height: calc(100vh - 16px - var(--topbar-height) - 24px - 24px);
   min-height: 480px;
 }
-.head { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 40px; margin-bottom: 22px; }
-.head h1 { line-height: 1.2; }
-.strip { max-width: 720px; }
-.figures { display: flex; gap: 28px; margin-bottom: 8px; font-size: 13px; color: var(--ink-muted); }
+.head {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 40px;
+  margin-bottom: 22px;
+}
+.head h1 {
+  line-height: 1.2;
+}
+.strip {
+  max-width: 720px;
+}
+.figures {
+  display: flex;
+  gap: 28px;
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
 /* 3 pixels plus the space after the number make the mockup's 6-pixel gap. */
-.figures b { margin-right: 3px; color: var(--ink); font: 600 16px var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
-.bar { display: flex; gap: 2px; height: 10px; }
-.bar i { flex-basis: 0; min-width: 0; }
-.bar i:first-child { border-radius: 4px 0 0 4px; }
-.bar i:last-child { border-radius: 0 4px 4px 0; }
+.figures b {
+  margin-right: 3px;
+  color: var(--ink);
+  font: 600 16px var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.bar {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+}
+.bar i {
+  flex-basis: 0;
+  min-width: 0;
+}
+.bar i:first-child {
+  border-radius: 4px 0 0 4px;
+}
+.bar i:last-child {
+  border-radius: 0 4px 4px 0;
+}
 .board {
   display: grid;
   flex: 1;

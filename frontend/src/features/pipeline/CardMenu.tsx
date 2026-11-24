@@ -50,7 +50,11 @@ export function CardMenu({ deal, onMove }: { deal: DealRow; onMove: (stage: Stag
                 onMove(s.key);
               }}
             >
-              <span className={[styles.dot, s.key === "lost" ? styles.ring : ""].join(" ")} style={{ background: s.color }} aria-hidden="true" />
+              <span
+                className={[styles.dot, s.key === "lost" ? styles.ring : ""].join(" ")}
+                style={{ background: s.color }}
+                aria-hidden="true"
+              />
               {s.name}
             </DropdownMenu.Item>
           ))}

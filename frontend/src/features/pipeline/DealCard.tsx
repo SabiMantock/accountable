@@ -21,7 +21,9 @@ function CardBody({ deal, onNameClick }: { deal: DealRow; onNameClick?: (event: 
       <Link className={styles.name} to={`/deals/${deal.id}`} onClick={onNameClick} draggable={false}>
         {deal.name}
       </Link>
-      <div className={[styles.org, deal.organization_name ? "" : styles.none].join(" ")}>{deal.organization_name ?? "No organization"}</div>
+      <div className={[styles.org, deal.organization_name ? "" : styles.none].join(" ")}>
+        {deal.organization_name ?? "No organization"}
+      </div>
       <div className={styles.money}>
         <strong>{money(deal.value)}</strong>
         <span>{percent(deal.probability)}</span>
@@ -48,8 +50,6 @@ export const DealCard = memo(function DealCard({ deal, onMove, wasDragged }: Pro
     data: { stage: deal.stage },
     attributes: { role: "listitem", roleDescription: "card" },
   });
-  // aria-pressed isn't allowed on a list item.
-  const { "aria-pressed": _pressed, ...aria } = attributes;
   return (
     <li
       ref={(node) => {
@@ -59,7 +59,7 @@ export const DealCard = memo(function DealCard({ deal, onMove, wasDragged }: Pro
       className={[styles.card, isDragging ? styles.placeholder : ""].join(" ")}
       data-card-id={deal.id}
       aria-label={cardLabel(deal)}
-      {...aria}
+      {...attributes}
       {...listeners}
     >
       <CardBody deal={deal} onNameClick={(event) => wasDragged() && event.preventDefault()} />

@@ -4,7 +4,14 @@ import { AlertBadge, StageBadge } from "../../ui/Badge";
 import layout from "../../ui/RecordLayout.module.css";
 import { isLate, type StageKey } from "./stages";
 
-type DealItem = { id: number; name: string; stage: StageKey; value: number; close_date: string | null; organization_name?: string | null };
+type DealItem = {
+  id: number;
+  name: string;
+  stage: StageKey;
+  value: number;
+  close_date: string | null;
+  organization_name?: string | null;
+};
 
 /** Deals listed in a record page's panel: name, value, stage, close date and the Late badge. */
 export function DealList({ deals, empty }: { deals: DealItem[]; empty: string }) {
@@ -16,7 +23,9 @@ export function DealList({ deals, empty }: { deals: DealItem[]; empty: string })
           <div className={layout.itemMain}>
             <Link to={`/deals/${d.id}`}>{d.name}</Link>
             <div className={layout.itemSub}>
-              {[d.organization_name, d.close_date ? `Closes ${formatDate(d.close_date)}` : "No close date"].filter(Boolean).join(" · ")}
+              {[d.organization_name, d.close_date ? `Closes ${formatDate(d.close_date)}` : "No close date"]
+                .filter(Boolean)
+                .join(" · ")}
             </div>
           </div>
           <div className={layout.itemSide}>

@@ -1,0 +1,8 @@
+# For scanning the files on disk: the default rules, but a git-ignored .env may hold secrets.
+# The scan of the git history doesn't use this file, so a .env that gets committed is still found.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "The git-ignored .env"
+paths = ['''(^|[\\/])\.env$''']

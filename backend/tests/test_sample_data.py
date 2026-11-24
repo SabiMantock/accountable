@@ -1,5 +1,6 @@
 import re
 from datetime import UTC, date, datetime, timedelta
+from itertools import pairwise
 from pathlib import Path
 
 import pytest
@@ -7,7 +8,7 @@ from sqlalchemy import select
 
 from backend.crm.dashboard import add_months, build_dashboard
 from backend.crm.stages import OPEN_STAGES, USUAL_PROBABILITY
-from backend.crm.tables import ALL_TABLES, activities, contact_events, contacts, deals, organizations, stage_changes
+from backend.crm.tables import ALL_TABLES
 from backend.db import make_engine
 from backend.main import create_tables
 from backend.sample_data import load_sample
@@ -46,8 +47,14 @@ def test_organizations(sample):
     orgs = t["organizations"]
     assert len(orgs) == 12
     assert {o.industry for o in orgs} == {
-        "Software", "Manufacturing", "Healthcare", "Retail", "Logistics",
-        "Financial services", "Education", "Hospitality",
+        "Software",
+        "Manufacturing",
+        "Healthcare",
+        "Retail",
+        "Logistics",
+        "Financial services",
+        "Education",
+        "Hospitality",
     }
     assert all(re.fullmatch(r"https://[a-z]+\.example", o.website) for o in orgs)
     assert 5 <= sum(1 for o in orgs if o.notes) <= 7
@@ -70,7 +77,10 @@ def test_deals(sample):
     assert len(all_deals) == 40
     open_deals = [d for d in all_deals if d.stage in OPEN_STAGES]
     assert len(open_deals) == 21
-    by_stage = [sum(1 for d in all_deals if d.stage == s) for s in ("new", "qualified", "proposal", "negotiation", "won", "lost")]
+    by_stage = [
+        sum(1 for d in all_deals if d.stage == s)
+        for s in ("new", "qualified", "proposal", "negotiation", "won", "lost")
+    ]
     assert by_stage == [6, 6, 5, 4, 13, 6]
 
     late = [d for d in open_deals if d.close_date and d.close_date < today]
@@ -106,7 +116,7 @@ def test_every_history_is_in_date_order_and_ends_at_the_current_stage(sample):
             continue
         assert history, deal.name
         assert history[0].from_stage == "new"
-        for before, after in zip(history, history[1:]):
+        for before, after in pairwise(history):
             assert after.from_stage == before.to_stage
             assert after.changed_at > before.changed_at
         assert history[-1].to_stage == deal.stage

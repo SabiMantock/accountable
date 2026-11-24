@@ -5,7 +5,13 @@ import { Button } from "../../ui/Button";
 import { Dialog, DialogActions } from "../../ui/Dialog";
 import { Field, inputClass } from "../../ui/Field";
 import { FormError } from "../../ui/FormError";
-import { useCreateOrganization, useOrganizations, useUpdateOrganization, type Organization, type OrganizationRow } from "./api";
+import {
+  useCreateOrganization,
+  useOrganizations,
+  useUpdateOrganization,
+  type Organization,
+  type OrganizationRow,
+} from "./api";
 
 type Values = { name: string; website: string; industry: string; notes: string };
 const FIELDS = ["name", "website", "industry", "notes"] as const;
@@ -20,7 +26,11 @@ type Props = {
 
 export function OrganizationFormDialog({ open, onOpenChange, organization, onSaved }: Props) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title={organization ? `Edit ${organization.name}` : "New organization"}>
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={organization ? `Edit ${organization.name}` : "New organization"}
+    >
       <OrganizationForm
         organization={organization}
         onCancel={() => onOpenChange(false)}
@@ -33,7 +43,11 @@ export function OrganizationFormDialog({ open, onOpenChange, organization, onSav
   );
 }
 
-function OrganizationForm({ organization, onCancel, onSaved }: Omit<Props, "open" | "onOpenChange"> & { onCancel: () => void }) {
+function OrganizationForm({
+  organization,
+  onCancel,
+  onSaved,
+}: Omit<Props, "open" | "onOpenChange"> & { onCancel: () => void }) {
   const create = useCreateOrganization();
   const update = useUpdateOrganization(organization?.id ?? 0);
   const all = useOrganizations();
@@ -77,7 +91,9 @@ function OrganizationForm({ organization, onCancel, onSaved }: Omit<Props, "open
     <form onSubmit={submit} noValidate>
       <FormError message={formError} />
       <Field label="Name" required error={errors.name?.message}>
-        {(p) => <input className={inputClass} autoComplete="off" {...p} {...register("name", { validate: check.name })} />}
+        {(p) => (
+          <input className={inputClass} autoComplete="off" {...p} {...register("name", { validate: check.name })} />
+        )}
       </Field>
       <Field label="Website" error={errors.website?.message}>
         {(p) => (
@@ -93,7 +109,13 @@ function OrganizationForm({ organization, onCancel, onSaved }: Omit<Props, "open
       <Field label="Industry" error={errors.industry?.message}>
         {(p) => (
           <>
-            <input className={inputClass} list={listId} autoComplete="off" {...p} {...register("industry", { validate: check.text(200) })} />
+            <input
+              className={inputClass}
+              list={listId}
+              autoComplete="off"
+              {...p}
+              {...register("industry", { validate: check.text(200) })}
+            />
             <datalist id={listId}>
               {industries.map((industry) => (
                 <option key={industry} value={industry} />
@@ -103,7 +125,9 @@ function OrganizationForm({ organization, onCancel, onSaved }: Omit<Props, "open
         )}
       </Field>
       <Field label="Notes" error={errors.notes?.message}>
-        {(p) => <textarea className={inputClass} rows={4} {...p} {...register("notes", { validate: check.text(5000) })} />}
+        {(p) => (
+          <textarea className={inputClass} rows={4} {...p} {...register("notes", { validate: check.text(5000) })} />
+        )}
       </Field>
       <DialogActions>
         <Button variant="secondary" onClick={onCancel}>

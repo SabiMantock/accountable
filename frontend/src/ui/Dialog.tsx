@@ -25,7 +25,9 @@ export function Dialog({ open, onOpenChange, title, description, children }: Pro
           onOpenAutoFocus={(event) => {
             giveBack.current = rememberOpener();
             // Start in the first field, not on the Close button.
-            const first = (event.currentTarget as HTMLElement | null)?.querySelector<HTMLElement>("input, textarea, select");
+            const first = (event.currentTarget as HTMLElement | null)?.querySelector<HTMLElement>(
+              "input, textarea, select",
+            );
             if (first) {
               event.preventDefault();
               first.focus();

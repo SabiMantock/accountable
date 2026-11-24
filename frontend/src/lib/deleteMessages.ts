@@ -9,7 +9,6 @@ function sentence(parts: string[]): string {
   return parts.length ? parts.join(" ") : NOTHING;
 }
 
-
 export function organizationDelete(name: string, impact: { contacts: number; deals: number }): DeleteMessage {
   const linked = [
     impact.contacts ? plural(impact.contacts, "contact", "contacts") : null,

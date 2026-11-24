@@ -62,6 +62,8 @@ describe("paging line", () => {
     expect(pageLabel(1, 132)).toBe("26–50 of 132");
     expect(pageLabel(5, 132)).toBe("126–132 of 132");
     expect(pageLabel(0, 7)).toBe("1–7 of 7");
+    expect(pageLabel(0, 0)).toBe("0 of 0");
+    expect(pageLabel(40, 1200)).toBe("1,001–1,025 of 1,200");
   });
 
   it("counts pages", () => {

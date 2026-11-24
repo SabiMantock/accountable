@@ -24,7 +24,10 @@ def test_the_contact_or_deal_must_exist(client):
     assert response.status_code == 422
     # An id too big for the database is a missing record too, where it used to be a 500.
     for too_big in (10**20, -(10**20)):
-        for field, message in {"contact_id": "This contact doesn't exist", "deal_id": "This deal doesn't exist"}.items():
+        for field, message in {
+            "contact_id": "This contact doesn't exist",
+            "deal_id": "This deal doesn't exist",
+        }.items():
             response = client.post("/api/activities", json={"description": "Hi", field: too_big})
             assert response.status_code == 422, (field, too_big)
             assert response.json()["errors"] == {field: message}

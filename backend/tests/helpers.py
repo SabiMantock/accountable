@@ -42,7 +42,12 @@ def world(make) -> dict[str, int]:
     contact = make.contact("World Person", organization_id=organization["id"])
     deal = make.deal("World deal", organization_id=organization["id"], contact_id=contact["id"])
     activity = make.activity(deal_id=deal["id"], follow_up_date="2026-12-01")
-    return {"organization": organization["id"], "contact": contact["id"], "deal": deal["id"], "activity": activity["id"]}
+    return {
+        "organization": organization["id"],
+        "contact": contact["id"],
+        "deal": deal["id"],
+        "activity": activity["id"],
+    }
 
 
 def fill(path: str, body: dict | None, ids: dict[str, int]) -> tuple[str, dict | None]:

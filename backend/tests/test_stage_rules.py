@@ -4,8 +4,8 @@ from zoneinfo import ZoneInfo
 import pytest
 import time_machine
 
-from backend.tests.helpers import changes_of, events_of, positions, rows
 from backend.crm.tables import stage_changes
+from backend.tests.helpers import changes_of, events_of, positions, rows
 
 
 def patch(client, deal, **body):
@@ -25,7 +25,9 @@ def change_stage(request, client):
     """STAGE-2 applies the same way through PATCH and through /move."""
     if request.param == "patch":
         return lambda deal, stage, **extra: patch(client, deal, stage=stage, **extra)
-    return lambda deal, stage, **extra: move(client, deal, stage) if not extra else patch(client, deal, stage=stage, **extra)
+    return lambda deal, stage, **extra: (
+        move(client, deal, stage) if not extra else patch(client, deal, stage=stage, **extra)
+    )
 
 
 # STAGE-2

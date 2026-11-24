@@ -6,8 +6,15 @@
   text-align: left;
   cursor: pointer;
 }
-.trigger svg { width: 17px; height: 17px; color: var(--ink-muted); flex: none; }
-.placeholder { color: var(--ink-muted); }
+.trigger svg {
+  width: 17px;
+  height: 17px;
+  color: var(--ink-muted);
+  flex: none;
+}
+.placeholder {
+  color: var(--ink-muted);
+}
 
 .popover {
   z-index: 50;
@@ -28,9 +35,26 @@
   --rdp-weekday-opacity: 1;
   --rdp-outside-opacity: 1;
 }
-.popover :global(.rdp-weekday) { color: var(--ink-muted); font-size: 13px; }
-.popover :global(.rdp-outside) { color: var(--ink-muted); }
-.popover :global(.rdp-caption_label) { font-size: 15px; font-weight: 600; }
-.popover :global(.rdp-chevron) { fill: var(--ink); }
-.popover :global(.rdp-selected .rdp-day_button) { background: var(--cerulean-strong); color: #fff; }
-.footer { display: flex; justify-content: flex-end; margin-top: 8px; }
+.popover :global(.rdp-weekday) {
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+.popover :global(.rdp-outside) {
+  color: var(--ink-muted);
+}
+.popover :global(.rdp-caption_label) {
+  font-size: 15px;
+  font-weight: 600;
+}
+.popover :global(.rdp-chevron) {
+  fill: var(--ink);
+}
+.popover :global(.rdp-selected .rdp-day_button) {
+  background: var(--cerulean-strong);
+  color: #fff;
+}
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+}

@@ -18,10 +18,17 @@ export function RecentActivity({ items }: { items: Dashboard["recent"] }) {
         <ol className={styles.timeline}>
           {items.map((item) => {
             const Icon = item.kind === "stage_change" ? ArrowRight : ICONS[item.type];
-            const record = item.deal ? { to: `/deals/${item.deal.id}`, name: item.deal.name } : item.contact ? { to: `/contacts/${item.contact.id}`, name: item.contact.name } : null;
+            const record = item.deal
+              ? { to: `/deals/${item.deal.id}`, name: item.deal.name }
+              : item.contact
+                ? { to: `/contacts/${item.contact.id}`, name: item.contact.name }
+                : null;
             return (
               <li key={item.key} className={styles.tlItem}>
-                <span className={[styles.tlIcon, item.kind === "stage_change" ? styles.tlStage : ""].join(" ")} aria-hidden="true">
+                <span
+                  className={[styles.tlIcon, item.kind === "stage_change" ? styles.tlStage : ""].join(" ")}
+                  aria-hidden="true"
+                >
                   <Icon />
                 </span>
                 <div>

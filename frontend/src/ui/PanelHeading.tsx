@@ -2,7 +2,17 @@ import type { ReactNode } from "react";
 import styles from "./PanelHeading.module.css";
 
 /** A panel's title, an optional line under it, and its own actions on the right. */
-export function PanelHeading({ id, title, sub, actions }: { id?: string; title: string; sub?: ReactNode; actions?: ReactNode }) {
+export function PanelHeading({
+  id,
+  title,
+  sub,
+  actions,
+}: {
+  id?: string;
+  title: string;
+  sub?: ReactNode;
+  actions?: ReactNode;
+}) {
   return (
     <div className={styles.heading}>
       <div>

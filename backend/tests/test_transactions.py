@@ -7,10 +7,12 @@ import re
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
-from types import SimpleNamespace
 
 import pytest
+from fastapi import Request
+from fastapi.routing import APIRoute
 from sqlalchemy import select, update
+from sqlalchemy.exc import OperationalError
 
 from backend import main
 from backend.crm import activities, contacts, dashboard, deals, organizations, stages
@@ -21,7 +23,7 @@ from backend.tests.helpers import WRITES, fill, local_client, positions, snapsho
 
 def _transaction(app, method: str):
     """What FastAPI does for a request: start get_conn, and finish it after the route."""
-    requests = get_conn(SimpleNamespace(app=app, method=method))
+    requests = get_conn(Request({"type": "http", "app": app, "method": method}))
     return next(requests), lambda: next(requests, None)
 
 
@@ -53,7 +55,7 @@ def test_a_write_waits_for_one_already_under_way(app, make):
     def guarded(*args, **kwargs):
         try:
             _rename(app, *args, **kwargs)
-        except Exception as error:  # the failure this test is about
+        except OperationalError as error:  # the failure this test is about
             errors.append(repr(error))
 
     _run(
@@ -117,7 +119,7 @@ def test_saves_of_every_kind_at_the_same_time_all_succeed(app, make):
 def test_every_write_is_listed(app):
     """WRITES drives the tests that cover every route that changes data, so a new one
     has to be added there."""
-    as_template = lambda path: re.sub(r"\{\w+\}", "{}", path)  # noqa: E731
+    as_template = lambda path: re.sub(r"\{\w+\}", "{}", path)
     routes = {
         (method.upper(), as_template(path))
         for path, operations in app.openapi()["paths"].items()
@@ -138,9 +140,18 @@ def test_a_change_is_saved_before_its_reply_is_sent(app, make, method, path, bod
     if body is not None:
         headers.append((b"content-type", b"application/json"))
     scope = {
-        "type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1", "scheme": "http",
-        "method": method, "path": path, "raw_path": path.encode(), "query_string": b"", "root_path": "",
-        "client": ("127.0.0.1", 50000), "server": ("127.0.0.1", 8000), "headers": headers,
+        "type": "http",
+        "asgi": {"version": "3.0"},
+        "http_version": "1.1",
+        "scheme": "http",
+        "method": method,
+        "path": path,
+        "raw_path": path.encode(),
+        "query_string": b"",
+        "root_path": "",
+        "client": ("127.0.0.1", 50000),
+        "server": ("127.0.0.1", 8000),
+        "headers": headers,
     }
     when_replying = {}
 
@@ -166,6 +177,7 @@ def test_every_route_that_uses_the_database_commits_before_replying():
     routes = [route for router in routers for route in router.routes]
     with_database = 0
     for route in routes:
+        assert isinstance(route, APIRoute) and route.methods
         uses = [dep for dep in route.dependant.dependencies if dep.call is get_conn]
         assert all(dep.scope == "function" for dep in uses), f"{sorted(route.methods)} {route.path}"
         if route.methods - {"GET"}:

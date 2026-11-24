@@ -20,6 +20,10 @@ export function findCard(lanes: Lanes, id: number): Place | null {
   return null;
 }
 
+export function samePlace(a: Place | null, b: Place): boolean {
+  return a !== null && a.stage === b.stage && a.index === b.index;
+}
+
 /** Where an arrow key takes the card, or null when it's already at the edge. */
 export function nextPlace(lanes: Lanes, id: number, key: string): Place | null {
   const at = findCard(lanes, id);

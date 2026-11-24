@@ -62,7 +62,7 @@ def _funnel(conn: Connection, all_deals) -> list[dict]:
         deal_id: max((FUNNEL_STAGES.index(s) for s in stages if s in FUNNEL_STAGES), default=0)
         for deal_id, stages in seen.items()
     }
-    rows = []
+    rows: list[dict] = []
     for i, stage in enumerate(FUNNEL_STAGES):
         reached = [d for d in all_deals if furthest[d.id] >= i]
         value = sum(d.value for d in reached)
@@ -124,7 +124,7 @@ def _follow_ups(conn: Connection, today: date) -> list[dict]:
 
 
 def _recent(conn: Connection, now: datetime) -> list[dict]:
-    entries = []
+    entries: list[dict] = []
     for row in conn.execute(
         select(
             activities.c.id,
@@ -205,8 +205,16 @@ def build_dashboard(conn: Connection, today: date, now: datetime) -> dict:
             "expected": sum(d.value * d.probability for d in open_deals) / 100,
             "late": sum(1 for d in open_deals if d.close_date is not None and d.close_date < today),
         },
-        "won_this_month": {"month": months[-1]["month"], "count": months[-1]["won_count"], "value": months[-1]["won_value"]},
-        "won_last_month": {"month": months[-2]["month"], "count": months[-2]["won_count"], "value": months[-2]["won_value"]},
+        "won_this_month": {
+            "month": months[-1]["month"],
+            "count": months[-1]["won_count"],
+            "value": months[-1]["won_value"],
+        },
+        "won_last_month": {
+            "month": months[-2]["month"],
+            "count": months[-2]["won_count"],
+            "value": months[-2]["won_value"],
+        },
         "follow_up_counts": {
             "overdue": count("overdue"),
             "today": count("today"),

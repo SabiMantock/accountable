@@ -1,20 +1,83 @@
 /* Record pages: the header across the top, then a main column and a side column. */
-.page { display: flex; flex-direction: column; gap: 24px; }
-.columns { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 24px; align-items: start; }
-.main { grid-column: span 8; }
-.side { grid-column: span 4; display: flex; flex-direction: column; gap: 24px; }
-.half { grid-column: span 6; }
-.notes { margin-top: 18px; max-width: 900px; white-space: pre-wrap; overflow-wrap: anywhere; }
-.notesLabel { color: var(--ink-muted); font-size: 13px; font-weight: 500; }
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.columns {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 24px;
+  align-items: start;
+}
+.main {
+  grid-column: span 8;
+}
+.side {
+  grid-column: span 4;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.half {
+  grid-column: span 6;
+}
+.notes {
+  margin-top: 18px;
+  max-width: 900px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.notesLabel {
+  color: var(--ink-muted);
+  font-size: 13px;
+  font-weight: 500;
+}
 
 /* Linked records listed in a panel. */
-.list { display: flex; flex-direction: column; }
-.item { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 10px 0; }
-.item + .item { border-top: 1px solid var(--rule); }
-.itemMain { min-width: 0; }
-.itemMain a { font-weight: 600; }
-.itemSub { font-size: 13px; color: var(--ink-muted); overflow-wrap: anywhere; }
-.itemSide { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none; text-align: right; }
-.money { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 600; }
-.empty { color: var(--ink-muted); padding: 6px 0; }
-.badgeRow { display: flex; gap: 6px; }
+.list {
+  display: flex;
+  flex-direction: column;
+}
+.item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+}
+.item + .item {
+  border-top: 1px solid var(--rule);
+}
+.itemMain {
+  min-width: 0;
+}
+.itemMain a {
+  font-weight: 600;
+}
+.itemSub {
+  font-size: 13px;
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
+}
+.itemSide {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  flex: none;
+  text-align: right;
+}
+.money {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.empty {
+  color: var(--ink-muted);
+  padding: 6px 0;
+}
+.badgeRow {
+  display: flex;
+  gap: 6px;
+}

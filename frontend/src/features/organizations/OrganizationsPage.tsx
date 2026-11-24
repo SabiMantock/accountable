@@ -17,12 +17,28 @@ import { organizationDeleteImpact, useDeleteOrganization, useOrganizations, type
 import { OrganizationFormDialog } from "./OrganizationForm";
 
 const COLUMNS: Column<OrganizationRow>[] = [
-  { id: "name", header: "Name", value: (o) => o.name, cell: (o) => <Link to={`/organizations/${o.id}`}>{o.name}</Link> },
+  {
+    id: "name",
+    header: "Name",
+    value: (o) => o.name,
+    cell: (o) => <Link to={`/organizations/${o.id}`}>{o.name}</Link>,
+  },
   { id: "industry", header: "Industry", value: (o) => o.industry },
-  { id: "website", header: "Website", value: (o) => o.website, cell: (o) => (o.website ? <WebsiteLink url={o.website} /> : null) },
+  {
+    id: "website",
+    header: "Website",
+    value: (o) => o.website,
+    cell: (o) => (o.website ? <WebsiteLink url={o.website} /> : null),
+  },
   { id: "contacts", header: "Contacts", value: (o) => o.contact_count, numeric: true },
   { id: "open_deals", header: "Open deals", value: (o) => o.open_deal_count, numeric: true },
-  { id: "open_value", header: "Open value", value: (o) => o.open_value, cell: (o) => money(o.open_value), numeric: true },
+  {
+    id: "open_value",
+    header: "Open value",
+    value: (o) => o.open_value,
+    cell: (o) => money(o.open_value),
+    numeric: true,
+  },
 ];
 const searchFields = (o: OrganizationRow) => [o.name, o.industry, o.website];
 

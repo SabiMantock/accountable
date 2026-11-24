@@ -11,7 +11,14 @@ export type Dashboard = {
   open: { count: number; value: number; expected: number; late: number };
   won_this_month: { month: string; count: number; value: number };
   won_last_month: { month: string; count: number; value: number };
-  follow_up_counts: { overdue: number; today: number; next_7_days: number; later: number; upcoming: number; open: number };
+  follow_up_counts: {
+    overdue: number;
+    today: number;
+    next_7_days: number;
+    later: number;
+    upcoming: number;
+    open: number;
+  };
   months: { month: string; won_value: number; won_count: number; lost_count: number }[];
   funnel: { stage: StageKey; count: number; value: number; carried_on: number | null }[];
   follow_ups: {
@@ -25,8 +32,26 @@ export type Dashboard = {
     deal: Link;
   }[];
   recent: (
-    | { key: string; kind: "activity"; id: number; at: string; type: ActivityType; description: string; contact: Link; deal: Link }
-    | { key: string; kind: "stage_change"; id: number; at: string; from_stage: StageKey; to_stage: StageKey; contact: null; deal: Link }
+    | {
+        key: string;
+        kind: "activity";
+        id: number;
+        at: string;
+        type: ActivityType;
+        description: string;
+        contact: Link;
+        deal: Link;
+      }
+    | {
+        key: string;
+        kind: "stage_change";
+        id: number;
+        at: string;
+        from_stage: StageKey;
+        to_stage: StageKey;
+        contact: null;
+        deal: Link;
+      }
   )[];
 };
 

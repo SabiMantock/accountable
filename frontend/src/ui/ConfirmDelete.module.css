@@ -1,2 +1,8 @@
-.detail { margin-top: 8px; }
-.error { margin-top: 12px; color: var(--raspberry-strong); font-weight: 600; }
+.detail {
+  margin-top: 8px;
+}
+.error {
+  margin-top: 12px;
+  color: var(--raspberry-strong);
+  font-weight: 600;
+}

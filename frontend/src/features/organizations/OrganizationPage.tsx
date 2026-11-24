@@ -93,7 +93,9 @@ function OrganizationView({ organization: org }: { organization: Organization })
                 <li key={c.id} className={layout.item}>
                   <div className={layout.itemMain}>
                     <Link to={`/contacts/${c.id}`}>{c.name}</Link>
-                    <div className={layout.itemSub}>{[c.job_title, c.email].filter(Boolean).join(" · ") || "No job title or email"}</div>
+                    <div className={layout.itemSub}>
+                      {[c.job_title, c.email].filter(Boolean).join(" · ") || "No job title or email"}
+                    </div>
                   </div>
                   <div className={layout.itemSide}>
                     <StatusBadge status={c.status} />
@@ -112,7 +114,11 @@ function OrganizationView({ organization: org }: { organization: Organization })
             title="Deals"
             sub={`${plural(org.open_deal_count, "open deal", "open deals")}, ${money(org.open_value)}`}
             actions={
-              <Button variant="secondary" icon={<Plus aria-hidden="true" />} onClick={() => openNewDeal({ organization_id: org.id })}>
+              <Button
+                variant="secondary"
+                icon={<Plus aria-hidden="true" />}
+                onClick={() => openNewDeal({ organization_id: org.id })}
+              >
                 New deal
               </Button>
             }

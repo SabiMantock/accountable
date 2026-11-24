@@ -6,7 +6,7 @@ from fastapi import APIRouter
 from sqlalchemy import Connection, insert, select, update
 
 from backend.crm.tables import contact_events, contacts, deals, stage_changes
-from backend.db import utc_now
+from backend.db import add_row, utc_now
 
 STAGES = [
     {"key": "new", "name": "New", "probability": 5, "open": True},
@@ -34,24 +34,19 @@ def list_stages() -> list[dict]:
 
 
 def column_ids(conn: Connection, stage: str, *, leave_out: int | None = None) -> list[int]:
-    rows = conn.execute(
-        select(deals.c.id).where(deals.c.stage == stage).order_by(deals.c.position, deals.c.id)
-    )
+    rows = conn.execute(select(deals.c.id).where(deals.c.stage == stage).order_by(deals.c.position, deals.c.id))
     return [row.id for row in rows if row.id != leave_out]
 
 
 def write_positions(conn: Connection, stage: str, ordered_ids: list[int]) -> None:
     """Numbers the column from 0 in the given order, touching only rows that change."""
     current = {
-        row.id: row.position
-        for row in conn.execute(select(deals.c.id, deals.c.position).where(deals.c.stage == stage))
+        row.id: row.position for row in conn.execute(select(deals.c.id, deals.c.position).where(deals.c.stage == stage))
     }
     for position, deal_id in enumerate(ordered_ids):
         if current.get(deal_id) != position:
             conn.execute(
-                update(deals)
-                .where(deals.c.id == deal_id)
-                .values(position=position, updated_at=deals.c.updated_at)
+                update(deals).where(deals.c.id == deal_id).values(position=position, updated_at=deals.c.updated_at)
             )
 
 
@@ -90,7 +85,7 @@ def save_deal(conn: Connection, changes: dict, *, deal_id: int | None = None, in
             values["probability"] = USUAL_PROBABILITY[stage]
         if "close_date" not in changes and stage in CLOSED_STAGES:
             values["close_date"] = today
-        deal_id = conn.execute(insert(deals).values(**values)).inserted_primary_key[0]
+        deal_id = add_row(conn, deals, **values)
         place(conn, deal_id, stage, index or 0)
     else:
         before = conn.execute(select(deals).where(deals.c.id == deal_id)).one()
@@ -103,9 +98,7 @@ def save_deal(conn: Connection, changes: dict, *, deal_id: int | None = None, in
             if "close_date" not in changes and stage in CLOSED_STAGES:
                 values["close_date"] = today
             conn.execute(
-                insert(stage_changes).values(
-                    deal_id=deal_id, from_stage=before.stage, to_stage=stage, changed_at=now
-                )
+                insert(stage_changes).values(deal_id=deal_id, from_stage=before.stage, to_stage=stage, changed_at=now)
             )
         if values:
             conn.execute(update(deals).where(deals.c.id == deal_id).values(**values))

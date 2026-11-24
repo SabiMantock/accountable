@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { FieldErrorsError, SERVER_DOWN_MESSAGE, ServerDownError } from "./api";
-import { changedOnly, check, showServerErrors } from "./forms";
+import { changedOnly, check, orNull, showServerErrors } from "./forms";
 
 describe("the form rules match the backend's messages", () => {
   it("name", () => {
@@ -19,15 +19,34 @@ describe("the form rules match the backend's messages", () => {
     expect(check.value("9007199254740992")).toBe("Enter a value of $9,007,199,254,740,991 or less");
     expect(check.value("$99,999,999,999,999,999,999")).toBe("Enter a value of $9,007,199,254,740,991 or less");
   });
+  it("description", () => {
+    expect(check.description(" ")).toBe("Enter a description");
+    expect(check.description("x".repeat(5000))).toBe(true);
+    expect(check.description("x".repeat(5001))).toBe("Use 5,000 characters or fewer");
+  });
+  it("optional text counts only what will be saved", () => {
+    expect(check.text(100)("")).toBe(true);
+    expect(check.text(100)(` ${"x".repeat(100)} `)).toBe(true);
+    expect(check.text(100)("x".repeat(101))).toBe("Use 100 characters or fewer");
+  });
   it("probability, email, website and time", () => {
     expect(check.probability("101")).toBe("Enter a whole number from 0 to 100");
     expect(check.probability("40")).toBe(true);
     expect(check.email("ana@")).toBe("Enter an email address like name@example.com");
     expect(check.email("")).toBe(true);
     expect(check.website("northwind.com")).toBe(true);
+    expect(check.website("HTTPS://northwind.com/shop")).toBe(true);
+    expect(check.website(" ")).toBe(true);
     expect(check.website("not a site")).toBe("Enter a website like northwind.com");
     expect(check.time("15:30")).toBe(true);
     expect(check.time("3:30 pm")).toBe("Enter a time like 15:30");
+  });
+});
+
+describe("orNull", () => {
+  it("trims text, and sends blank text as null", () => {
+    expect(orNull(" Retail ")).toBe("Retail");
+    expect(orNull("  ")).toBeNull();
   });
 });
 
@@ -68,7 +87,10 @@ describe("showServerErrors", () => {
   });
 
   it("returns what it can't place as one general message", () => {
-    const { calls, general } = show({ relates_to: "Log the activity on one contact or one deal", description: "Enter a description" });
+    const { calls, general } = show({
+      relates_to: "Log the activity on one contact or one deal",
+      description: "Enter a description",
+    });
     expect(calls).toEqual([["description", "Enter a description", true]]);
     expect(general).toBe("Log the activity on one contact or one deal");
   });

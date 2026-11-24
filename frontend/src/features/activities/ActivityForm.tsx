@@ -10,7 +10,13 @@ import { FormError } from "../../ui/FormError";
 import { ACTIVITY_TYPES, useCreateActivity, useUpdateActivity, type Activity, type ActivityType } from "./api";
 import styles from "./ActivityForm.module.css";
 
-type Values = { type: ActivityType; description: string; date: string | null; time: string; follow_up_date: string | null };
+type Values = {
+  type: ActivityType;
+  description: string;
+  date: string | null;
+  time: string;
+  follow_up_date: string | null;
+};
 
 type Props = {
   /** Where a new activity is logged: the page's contact or deal. */
@@ -66,7 +72,9 @@ export function ActivityForm({ target, activity, onDone, onCancel }: Props) {
       onDone?.();
     } catch (error) {
       // The backend's occurred_at is When's time here.
-      const message = showServerErrors(error, setError, ["type", "description", "time", "follow_up_date"], { occurred_at: "time" });
+      const message = showServerErrors(error, setError, ["type", "description", "time", "follow_up_date"], {
+        occurred_at: "time",
+      });
       setFormError(message);
     }
   });
@@ -126,7 +134,15 @@ export function ActivityForm({ target, activity, onDone, onCancel }: Props) {
               control={control}
               name="follow_up_date"
               render={({ field }) => (
-                <DateField control={p} labelId={labelId} value={field.value} onChange={field.onChange} buttonRef={field.ref} optional placeholder="No follow-up" />
+                <DateField
+                  control={p}
+                  labelId={labelId}
+                  value={field.value}
+                  onChange={field.onChange}
+                  buttonRef={field.ref}
+                  optional
+                  placeholder="No follow-up"
+                />
               )}
             />
           )}
@@ -151,4 +167,3 @@ export function ActivityForm({ target, activity, onDone, onCancel }: Props) {
     </form>
   );
 }
-

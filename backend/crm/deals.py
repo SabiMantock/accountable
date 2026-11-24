@@ -12,7 +12,7 @@ from backend.crm import organizations as orgs
 from backend.crm import stages
 from backend.crm.tables import STAGE_KEYS, activities, contacts, deals, organizations
 from backend.db import Conn
-from backend.fields import FieldErrors, Money, Name, OptionalDate, OptionalId, Probability, RecordId, one_of
+from backend.fields import NOT_SENT, FieldErrors, Money, Name, OptionalDate, OptionalId, Probability, RecordId, one_of
 
 router = APIRouter(prefix="/deals")
 
@@ -32,10 +32,10 @@ class DealCreate(BaseModel):
 class DealPatch(BaseModel):
     """Only the fields sent are changed. A field that isn't sent isn't checked."""
 
-    name: Name = None  # type: ignore[assignment]
-    stage: Stage = None  # type: ignore[assignment]
-    value: Money = None  # type: ignore[assignment]
-    probability: Probability = None  # type: ignore[assignment]
+    name: Name = NOT_SENT
+    stage: Stage = NOT_SENT
+    value: Money = NOT_SENT
+    probability: Probability = NOT_SENT
     close_date: OptionalDate = None
     organization_id: OptionalId = None
     contact_id: OptionalId = None
@@ -95,9 +95,10 @@ def get_one(conn: Connection, deal_id: int) -> dict:
     result["contact"] = None
     if result["contact_id"] is not None:
         contact = conn.execute(
-            select(contacts.c.id, contacts.c.name, contacts.c.status, contacts.c.email, contacts.c.phone)
-            .where(contacts.c.id == result["contact_id"])
-        ).first()
+            select(contacts.c.id, contacts.c.name, contacts.c.status, contacts.c.email, contacts.c.phone).where(
+                contacts.c.id == result["contact_id"]
+            )
+        ).one()
         result["contact"] = dict(contact._mapping)
     return result
 

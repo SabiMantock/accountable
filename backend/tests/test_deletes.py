@@ -72,7 +72,9 @@ def test_deal_delete_impact_and_delete(client, make, app):
         make.activity(deal_id=deal["id"], description=f"Note {i}")
     make.activity(deal_id=other["id"], description="Stays")
     add_row(app, stage_changes, deal_id=deal["id"], from_stage="negotiation", to_stage="won", changed_at=utc_now())
-    add_row(app, contact_events, contact_id=ana["id"], deal_id=deal["id"], deal_name="Acme renewal", occurred_at=utc_now())
+    add_row(
+        app, contact_events, contact_id=ana["id"], deal_id=deal["id"], deal_name="Acme renewal", occurred_at=utc_now()
+    )
 
     assert client.get(f"/api/deals/{deal['id']}/delete-impact").json() == {"activities": 4}
     assert client.delete(f"/api/deals/{deal['id']}").status_code == 204

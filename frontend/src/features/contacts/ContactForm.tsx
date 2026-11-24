@@ -45,36 +45,52 @@ export function ContactFormDialog({ open, onOpenChange, contact, organizationId,
   );
 }
 
-function ContactForm({ contact, organizationId, onCancel, onSaved }: Omit<Props, "open" | "onOpenChange"> & { onCancel: () => void }) {
+function startValues(contact?: ContactRow, organizationId: number | null = null): Values {
+  return {
+    name: contact?.name ?? "",
+    email: contact?.email ?? "",
+    phone: contact?.phone ?? "",
+    job_title: contact?.job_title ?? "",
+    organization_id: contact ? contact.organization_id : organizationId,
+    status: contact?.status ?? "lead",
+  };
+}
+
+function saveBody(values: Values) {
+  return {
+    name: values.name.trim(),
+    email: orNull(values.email),
+    phone: orNull(values.phone),
+    job_title: orNull(values.job_title),
+    organization_id: values.organization_id,
+    status: values.status,
+  };
+}
+
+function ContactForm({
+  contact,
+  organizationId,
+  onCancel,
+  onSaved,
+}: Omit<Props, "open" | "onOpenChange"> & { onCancel: () => void }) {
   const create = useCreateContact();
   const update = useUpdateContact(contact?.id ?? 0);
   const organizations = useOrganizations();
   const [formError, setFormError] = useState<string | null>(null);
-  const orgOptions = useMemo(() => (organizations.data ?? []).map((o) => ({ id: o.id, label: o.name })), [organizations.data]);
+  const orgOptions = useMemo(
+    () => (organizations.data ?? []).map((o) => ({ id: o.id, label: o.name })),
+    [organizations.data],
+  );
 
   const { register, control, handleSubmit, setError, formState } = useForm<Values>({
-    defaultValues: {
-      name: contact?.name ?? "",
-      email: contact?.email ?? "",
-      phone: contact?.phone ?? "",
-      job_title: contact?.job_title ?? "",
-      organization_id: contact ? contact.organization_id : (organizationId ?? null),
-      status: contact?.status ?? "lead",
-    },
+    defaultValues: startValues(contact, organizationId),
   });
   // Read during render: formState is a proxy that only tracks what render reads.
   const { errors, isSubmitting, dirtyFields } = formState;
 
   const submit = handleSubmit(async (values) => {
     setFormError(null);
-    const body = {
-      name: values.name.trim(),
-      email: orNull(values.email),
-      phone: orNull(values.phone),
-      job_title: orNull(values.job_title),
-      organization_id: values.organization_id,
-      status: values.status,
-    };
+    const body = saveBody(values);
     try {
       const saved = contact ? await update.mutateAsync(changedOnly(body, dirtyFields)) : await create.mutateAsync(body);
       onSaved?.(saved, !contact);
@@ -87,18 +103,43 @@ function ContactForm({ contact, organizationId, onCancel, onSaved }: Omit<Props,
     <form onSubmit={submit} noValidate>
       <FormError message={formError} />
       <Field label="Name" required error={errors.name?.message}>
-        {(p) => <input className={inputClass} autoComplete="off" {...p} {...register("name", { validate: check.name })} />}
+        {(p) => (
+          <input className={inputClass} autoComplete="off" {...p} {...register("name", { validate: check.name })} />
+        )}
       </Field>
       <div className={fieldRowClass}>
         <Field label="Email" error={errors.email?.message}>
-          {(p) => <input className={inputClass} type="email" autoComplete="off" {...p} {...register("email", { validate: check.email })} />}
+          {(p) => (
+            <input
+              className={inputClass}
+              type="email"
+              autoComplete="off"
+              {...p}
+              {...register("email", { validate: check.email })}
+            />
+          )}
         </Field>
         <Field label="Phone" error={errors.phone?.message}>
-          {(p) => <input className={inputClass} type="tel" autoComplete="off" {...p} {...register("phone", { validate: check.text(200) })} />}
+          {(p) => (
+            <input
+              className={inputClass}
+              type="tel"
+              autoComplete="off"
+              {...p}
+              {...register("phone", { validate: check.text(200) })}
+            />
+          )}
         </Field>
       </div>
       <Field label="Job title" error={errors.job_title?.message}>
-        {(p) => <input className={inputClass} autoComplete="off" {...p} {...register("job_title", { validate: check.text(200) })} />}
+        {(p) => (
+          <input
+            className={inputClass}
+            autoComplete="off"
+            {...p}
+            {...register("job_title", { validate: check.text(200) })}
+          />
+        )}
       </Field>
       <div className={fieldRowClass}>
         <Field label="Organization" error={errors.organization_id?.message}>
@@ -107,7 +148,15 @@ function ContactForm({ contact, organizationId, onCancel, onSaved }: Omit<Props,
               control={control}
               name="organization_id"
               render={({ field }) => (
-                <Combobox control={p} labelId={labelId} noun="organizations" options={orgOptions} value={field.value} onChange={field.onChange} inputRef={field.ref} />
+                <Combobox
+                  control={p}
+                  labelId={labelId}
+                  noun="organizations"
+                  options={orgOptions}
+                  value={field.value}
+                  onChange={field.onChange}
+                  inputRef={field.ref}
+                />
               )}
             />
           )}

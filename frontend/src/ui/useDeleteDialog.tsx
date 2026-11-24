@@ -25,7 +25,8 @@ export function useDeleteDialog<T>({ message, remove, onDeleted }: Options<T>) {
     setOpen(true);
     Promise.resolve(message(target)).then(
       (m) => mine === request.current && setText(m),
-      (error) => mine === request.current && setText({ title: "This can't be deleted right now", detail: errorMessage(error) }),
+      (error) =>
+        mine === request.current && setText({ title: "This can't be deleted right now", detail: errorMessage(error) }),
     );
   }
 

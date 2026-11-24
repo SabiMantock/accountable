@@ -1,7 +1,15 @@
 import type { ReactNode } from "react";
 
 /** A chart's figures as a table that screen readers can read (A11Y-8). */
-export function ChartDataTable({ caption, headers, rows }: { caption: string; headers: string[]; rows: ReactNode[][] }) {
+export function ChartDataTable({
+  caption,
+  headers,
+  rows,
+}: {
+  caption: string;
+  headers: string[];
+  rows: ReactNode[][];
+}) {
   return (
     <table className="sr-only">
       <caption>{caption}</caption>

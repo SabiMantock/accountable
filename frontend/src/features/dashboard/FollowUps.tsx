@@ -30,21 +30,34 @@ export function FollowUps({ items }: { items: Dashboard["follow_ups"] }) {
             if (!list.length) return null;
             return (
               <div key={group} className={styles.fuGroupWrap}>
-                <h3 className={[styles.fuGroup, group === "overdue" ? styles.fuGroupOverdue : ""].join(" ")}>{BUCKET_NAMES[group]}</h3>
+                <h3 className={[styles.fuGroup, group === "overdue" ? styles.fuGroupOverdue : ""].join(" ")}>
+                  {BUCKET_NAMES[group]}
+                </h3>
                 <ul>
                   {list.map((f) => {
                     const day = parseDay(f.follow_up_date);
-                    const record = f.deal ? { to: `/deals/${f.deal.id}`, name: f.deal.name } : f.contact ? { to: `/contacts/${f.contact.id}`, name: f.contact.name } : null;
+                    const record = f.deal
+                      ? { to: `/deals/${f.deal.id}`, name: f.deal.name }
+                      : f.contact
+                        ? { to: `/contacts/${f.contact.id}`, name: f.contact.name }
+                        : null;
                     return (
                       <li key={f.id} className={styles.fuItem}>
-                        <span className={[styles.fuDate, group === "overdue" ? styles.fuOverdue : group === "today" ? styles.fuToday : ""].join(" ")}>
+                        <span
+                          className={[
+                            styles.fuDate,
+                            group === "overdue" ? styles.fuOverdue : group === "today" ? styles.fuToday : "",
+                          ].join(" ")}
+                        >
                           <b>{format(day, "d")}</b>
                           <span>{format(day, "MMM")}</span>
                         </span>
                         <div className={styles.fuBody}>
                           <div>{f.description}</div>
                           {record ? <Link to={record.to}>{record.name}</Link> : null}
-                          {group === "overdue" ? <span className={styles.fuDue}>{overdueLabel(f.days_overdue)}</span> : null}
+                          {group === "overdue" ? (
+                            <span className={styles.fuDue}>{overdueLabel(f.days_overdue)}</span>
+                          ) : null}
                         </div>
                         <Checkbox
                           checked={false}

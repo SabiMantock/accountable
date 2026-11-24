@@ -126,9 +126,7 @@ contact_events = Table(
     "contact_events",
     metadata,
     Column("id", Integer, primary_key=True),
-    Column(
-        "contact_id", Integer, ForeignKey("contacts.id", ondelete="CASCADE"), nullable=False, index=True
-    ),
+    Column("contact_id", Integer, ForeignKey("contacts.id", ondelete="CASCADE"), nullable=False, index=True),
     Column("kind", String(30), nullable=False, default="became_customer"),
     Column("deal_id", Integer, ForeignKey("deals.id", ondelete="SET NULL"), index=True),
     Column("deal_name", String(200), nullable=False),

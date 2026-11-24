@@ -10,10 +10,10 @@ import {
   type SortingState,
 } from "@tanstack/react-table";
 import { ArrowDown, ArrowUp, Pencil, Search, Trash2, X } from "lucide-react";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Button, IconButton } from "./Button";
 import { EmptyState } from "./EmptyState";
-import { compareValues, isEmpty, matchesSearch, PAGE_SIZE, pageLabel, type Cell } from "./table";
+import { compareValues, isEmpty, matchesSearch, PAGE_SIZE, pageCount, pageLabel, type Cell } from "./table";
 import styles from "./DataTable.module.css";
 
 export type Column<T> = {
@@ -61,22 +61,33 @@ export function DataTable<T extends { id: number }>(props: Props<T>) {
   const [sorting, setSorting] = useState<SortingState>([{ id: props.defaultSort ?? columns[0].id, desc: false }]);
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: PAGE_SIZE });
 
-  const found = useMemo(() => rows.filter((row) => matchesSearch(searchFields(row), query)), [rows, searchFields, query]);
+  const found = useMemo(
+    () => rows.filter((row) => matchesSearch(searchFields(row), query)),
+    [rows, searchFields, query],
+  );
+
+  // Keep the page in range when rows go away, after a delete or a filter. Setting state here,
+  // before anything is shown, makes React render again at once with the page in range.
+  const lastPage = pageCount(found.length) - 1;
+  if (pagination.pageIndex > lastPage) setPagination((p) => ({ ...p, pageIndex: lastPage }));
 
   const tableColumns = useMemo(() => {
     const helper = createColumnHelper<typeof features, T>();
     return helper.columns(
       columns.map((column) =>
-        helper.accessor((row: T) => {
-          const value = column.value(row);
-          return isEmpty(value) ? undefined : value;
-        }, {
-          id: column.id,
-          header: column.header,
-          sortFn: (a, b, id) => compareValues(a.getValue(id) as Cell, b.getValue(id) as Cell),
-          sortUndefined: "last",
-          sortDescFirst: false,
-        }),
+        helper.accessor(
+          (row: T) => {
+            const value = column.value(row);
+            return isEmpty(value) ? undefined : value;
+          },
+          {
+            id: column.id,
+            header: column.header,
+            sortFn: (a, b, id) => compareValues(a.getValue(id) as Cell, b.getValue(id) as Cell),
+            sortUndefined: "last",
+            sortDescFirst: false,
+          },
+        ),
       ),
     );
   }, [columns]);
@@ -96,12 +107,6 @@ export function DataTable<T extends { id: number }>(props: Props<T>) {
     enableMultiSort: false,
     autoResetPageIndex: false,
   });
-
-  // Keep the page in range when rows go away, after a delete or a filter.
-  const pageCount = Math.max(1, Math.ceil(found.length / PAGE_SIZE));
-  useEffect(() => {
-    if (pagination.pageIndex > pageCount - 1) setPagination((p) => ({ ...p, pageIndex: pageCount - 1 }));
-  }, [pageCount, pagination.pageIndex]);
 
   const byId = useMemo(() => new Map(columns.map((c) => [c.id, c])), [columns]);
   const searchId = `search-${noun.many}`;
@@ -187,7 +192,11 @@ export function DataTable<T extends { id: number }>(props: Props<T>) {
                       </td>
                     ))}
                     <td className={styles.actions}>
-                      <IconButton label={`Edit ${name}`} icon={<Pencil aria-hidden="true" />} onClick={() => onEdit(record)} />
+                      <IconButton
+                        label={`Edit ${name}`}
+                        icon={<Pencil aria-hidden="true" />}
+                        onClick={() => onEdit(record)}
+                      />
                       <IconButton
                         label={`Delete ${name}`}
                         tone="danger"

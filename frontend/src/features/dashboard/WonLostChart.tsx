@@ -110,9 +110,27 @@ export function WonLostChart({ months }: { months: Dashboard["months"] }) {
               tickMargin={4}
               tick={<ValueTick />}
             />
-            <Tooltip content={<WonLostTooltip />} cursor={{ fill: "rgba(7, 59, 76, 0.04)" }} isAnimationActive={false} />
-            <Bar dataKey="won_count" name="Won" fill={WON} radius={[4, 4, 0, 0]} maxBarSize={12} isAnimationActive={false} />
-            <Bar dataKey="lost_count" name="Lost" fill={LOST} radius={[4, 4, 0, 0]} maxBarSize={12} isAnimationActive={false} />
+            <Tooltip
+              content={<WonLostTooltip />}
+              cursor={{ fill: "rgba(7, 59, 76, 0.04)" }}
+              isAnimationActive={false}
+            />
+            <Bar
+              dataKey="won_count"
+              name="Won"
+              fill={WON}
+              radius={[4, 4, 0, 0]}
+              maxBarSize={12}
+              isAnimationActive={false}
+            />
+            <Bar
+              dataKey="lost_count"
+              name="Lost"
+              fill={LOST}
+              radius={[4, 4, 0, 0]}
+              maxBarSize={12}
+              isAnimationActive={false}
+            />
           </BarChart>
         </div>
       ) : (

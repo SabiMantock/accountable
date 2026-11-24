@@ -29,14 +29,24 @@ type IconButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children">
 };
 
 /** A 32-pixel square button with only an icon, a name and a tooltip. */
-export function IconButton({ label, icon, tone = "default", size = "md", className, type = "button", ...rest }: IconButtonProps) {
+export function IconButton({
+  label,
+  icon,
+  tone = "default",
+  size = "md",
+  className,
+  type = "button",
+  ...rest
+}: IconButtonProps) {
   return (
     <Tooltip.Root>
       <Tooltip.Trigger asChild>
         <button
           type={type}
           aria-label={label}
-          className={[styles.iconButton, styles[`tone-${tone}`], styles[`size-${size}`], className].filter(Boolean).join(" ")}
+          className={[styles.iconButton, styles[`tone-${tone}`], styles[`size-${size}`], className]
+            .filter(Boolean)
+            .join(" ")}
           {...rest}
         >
           {icon}
