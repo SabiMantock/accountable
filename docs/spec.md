@@ -267,6 +267,7 @@ scripts/dev.mjs     starts both servers and opens the browser
 scripts/test.mjs    runs the three test suites in turn
 scripts/check.mjs   runs every check in turn, the tests included
 lefthook.yml        the pre-commit hook
+.github/workflows/  ci.yml, which runs every check on each push
 .claude/hooks/      Claude Code's hooks
 frontend/           React 19, Vite 8 and TypeScript 7
   src/features/     one folder per area: its pages, forms, data hooks and logic
@@ -627,6 +628,8 @@ Hooks run some of them by themselves:
 - **Before each commit**, lefthook formats the staged files and stages the result, then runs ESLint and ruff check on them, tsc and ty over everything, and gitleaks on what's staged. No tests, so it takes a few seconds. `npm install` sets it up.
 - **When Claude Code finishes a turn**, `npm run check:quick` runs. If it fails, the turn goes on once with the failed checks' output, and then may end whatever the result.
 - **When Claude Code is about to edit `.env`**, with a file tool or a shell command that names it, the edit is blocked. A command that hides the name isn't seen.
+
+**On each push to any branch**, GitHub Actions runs the `check` job in `.github/workflows/ci.yml`. It runs both gitleaks scans first, over the whole history, so a leaked secret fails the run before anything else is installed. Then it installs Node.js 26, the latest uv and the npm packages, and runs `npm run check` with the Google Chrome on GitHub's Ubuntu runner. On CI, Playwright also writes an HTML report, which is uploaded as `playwright-report` if the run fails. The workflow uses no secrets, and its token can only read the repo.
 
 ## Mockups
 

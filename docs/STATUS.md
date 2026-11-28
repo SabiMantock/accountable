@@ -255,6 +255,19 @@ Tested:
 - **Stop hook:** run directly with a clean copy (exit 0), three planted problems (exit 2, with each one's file and error) and `stop_hook_active` (exit 0). Then real `claude -p` sessions: one was blocked, fixed the formatting and stopped; one, told to change nothing, was blocked once and then stopped.
 - **`.env` hook:** 72 calls, 47 that must be blocked and 25 that mustn't, all as they should be. Live, it blocked a Write and a Bash command in the session that added it, and a Bash command in a `claude -p` session.
 
+## CI, 24 Nov 2026
+
+On the `harness` branch. `.github/workflows/ci.yml` runs every check on each push; `docs/spec.md` (Checks) says how. Playwright had no HTML report to upload, so `playwright.config.ts` now writes one when `CI` is set.
+
+Tested on a Mac, in scratch clones, with Node 26 and `CI=true`:
+
+- `npm ci` and `npm run check`: all nine checks pass.
+- A fake token committed and then removed fails the scan step.
+- A planted failing end-to-end test exits 1 and leaves `playwright-report/`. Without `CI`, no report is written.
+- gitleaks' Linux download matches the checksum in the workflow.
+
+Not tested: the workflow on GitHub itself, which needs a push. The speed tests (`e2e/speed.spec.ts`, `test_speed.py`) have time limits that only a fast machine has been run against, so a slower runner may miss them.
+
 ## Differences from the spec and plan, for review
 
 Since 17 Nov 2026, `docs/spec.md` describes each of these except the `fsevents` warning, so they're now differences from the MVP's plan only.
