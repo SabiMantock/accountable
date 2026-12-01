@@ -276,6 +276,10 @@ The first run (28 Nov) failed two end-to-end tests. Both are fixed:
 - **PERF-3, dropping a card:** the figures took 294 ms on GitHub's runner, against a 200 ms limit; about 70 ms on a Mac. A profile showed each move redrawing every card in both lanes involved, menus included, several times over. Now a card's contents are redrawn only when something it shows changes (not for a new position alone), a lane's cards are listed again only when they change, and `money()` reuses one formatter. With Chrome's CPU slowed 3x (GitHub's runner behaved like about 2.5x), a move went from about 360 ms to 125 ms.
 - **A race in the keyboard tests, found on the way:** dnd-kit listens for the arrow keys only from a timer it sets at a pick-up, after the board has announced it. With the board faster, three tests in `pipeline-keyboard.spec.ts` pressed an arrow before that timer ran, and it was lost (9 runs in 10). They now wait for a timer of their own first (`arrowsListening` in `e2e/board.ts`): 50 runs in 50 pass. A person can't press an arrow that fast.
 
+The second run (1 Dec) passed all of those, and failed one more test:
+
+- **`frame.spec.ts`, the skip link:** it pressed Tab as soon as `goto` returned, but React draws the page after the load event `goto` waits for. With Chrome's CPU slowed 4x the link wasn't there yet in 10 runs out of 10, and focus stayed on the page body. The test now waits for the link first. It was the only test pressing a key straight after `goto`.
+
 ## Differences from the spec and plan, for review
 
 Since 17 Nov 2026, `docs/spec.md` describes each of these except the `fsevents` warning, so they're now differences from the MVP's plan only.

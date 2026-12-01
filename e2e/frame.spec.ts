@@ -5,8 +5,11 @@ const SECTIONS = ["Dashboard", "Organizations", "Contacts", "Deals", "Pipeline"]
 
 test("the skip link is the first tab stop and moves focus to the page", async ({ page }) => {
   await page.goto("/organizations");
-  await page.keyboard.press("Tab");
   const skip = page.getByRole("link", { name: "Skip to main content" });
+  // React draws the page after the load event that goto waits for; on a slow machine a Tab
+  // pressed straight away finds nothing to focus.
+  await expect(skip).toBeAttached();
+  await page.keyboard.press("Tab");
   await expect(skip).toBeFocused();
   await expect(skip).toBeVisible();
   await page.keyboard.press("Enter");
