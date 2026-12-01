@@ -268,6 +268,14 @@ Tested on a Mac, in scratch clones, with Node 26 and `CI=true`:
 
 Not tested: the workflow on GitHub itself, which needs a push. The speed tests (`e2e/speed.spec.ts`, `test_speed.py`) have time limits that only a fast machine has been run against, so a slower runner may miss them.
 
+## First CI run on GitHub, 1 Dec 2026
+
+The first run (28 Nov) failed two end-to-end tests. Both are fixed:
+
+- **`a11y.spec.ts`, dialogs and menus:** it expected Booking engine's delete message to count its activities, but Booking engine has only the random ones the sample spreads from today's date, and on 26 of 92 days checked (28 Nov among them) it gets none. The test now uses Depot cameras, which has a follow-up and a call in the sample on any day.
+- **PERF-3, dropping a card:** the figures took 294 ms on GitHub's runner, against a 200 ms limit; about 70 ms on a Mac. A profile showed each move redrawing every card in both lanes involved, menus included, several times over. Now a card's contents are redrawn only when something it shows changes (not for a new position alone), a lane's cards are listed again only when they change, and `money()` reuses one formatter. With Chrome's CPU slowed 3x (GitHub's runner behaved like about 2.5x), a move went from about 360 ms to 125 ms.
+- **A race in the keyboard tests, found on the way:** dnd-kit listens for the arrow keys only from a timer it sets at a pick-up, after the board has announced it. With the board faster, three tests in `pipeline-keyboard.spec.ts` pressed an arrow before that timer ran, and it was lost (9 runs in 10). They now wait for a timer of their own first (`arrowsListening` in `e2e/board.ts`): 50 runs in 50 pass. A person can't press an arrow that fast.
+
 ## Differences from the spec and plan, for review
 
 Since 17 Nov 2026, `docs/spec.md` describes each of these except the `fsevents` warning, so they're now differences from the MVP's plan only.

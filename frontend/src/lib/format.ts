@@ -1,11 +1,15 @@
 // Money, dates and counts, written the way the spec asks (UI-2, UI-3).
 import { format, parseISO } from "date-fns";
 
+// One formatter for every call: toLocaleString builds a new one each time, which shows
+// when the pipeline formats hundreds of cards at once (PERF-3).
+const wholeNumber = new Intl.NumberFormat("en-US");
+
 /** $48,000: whole dollars, always with the currency. */
 export function money(amount: number): string {
   const rounded = Math.round(amount);
   const sign = rounded < 0 ? "-" : "";
-  return `${sign}$${Math.abs(rounded).toLocaleString("en-US")}`;
+  return `${sign}$${wholeNumber.format(Math.abs(rounded))}`;
 }
 
 /** $48K and $1.2M, for chart axes and labels. */

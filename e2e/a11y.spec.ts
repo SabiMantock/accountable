@@ -57,18 +57,20 @@ test("axe passes with each dialog and menu open", async ({ page, request, checkP
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
 
-  await page.getByRole("button", { name: "Delete Booking engine" }).click();
+  // Depot cameras has a follow-up and a call in the sample data on any day. Most deals'
+  // activities are spread at random from the date, so on some days a deal has none.
+  await page.getByRole("button", { name: "Delete Depot cameras" }).click();
   await expect(page.getByRole("alertdialog")).toContainText("logged on this deal");
   await check("delete confirmation");
   await page.keyboard.press("Escape");
 
   await page.goto("/pipeline");
-  await card(page, "Booking engine").getByRole("button", { name: "Actions for Booking engine" }).click();
+  await card(page, "Depot cameras").getByRole("button", { name: "Actions for Depot cameras" }).click();
   await expect(page.getByRole("menu")).toBeVisible();
   await check("card menu");
   await page.keyboard.press("Escape");
 
-  const deal = await findByName(request, "deals", "Booking engine");
+  const deal = await findByName(request, "deals", "Depot cameras");
   await page.goto(`/deals/${deal.id}`);
   await page.getByRole("button", { name: /^Edit call from|^Edit note from|^Edit email from/ }).first().click();
   await check("activity edited in place");

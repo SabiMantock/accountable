@@ -43,6 +43,27 @@ type Props = {
   wasDragged: () => boolean;
 };
 
+/** True when the card would look the same: a move renumbers a whole lane's positions, which a card doesn't show. */
+export function sameCard(before: Props, after: Props): boolean {
+  if (before.onMove !== after.onMove || before.wasDragged !== after.wasDragged) return false;
+  const keys = Object.keys(after.deal) as (keyof DealRow)[];
+  return (
+    keys.length === Object.keys(before.deal).length &&
+    keys.every((key) => key === "position" || before.deal[key] === after.deal[key])
+  );
+}
+
+// Kept apart from DealCard: on each move dnd-kit re-renders every card in the lanes
+// involved, and this way only their outer list item does, not the menu inside (PERF-3).
+const CardContent = memo(function CardContent({ deal, onMove, wasDragged }: Props) {
+  return (
+    <>
+      <CardBody deal={deal} onNameClick={(event) => wasDragged() && event.preventDefault()} />
+      <CardMenu deal={deal} onMove={(stage) => onMove(deal, stage)} />
+    </>
+  );
+}, sameCard);
+
 /** A card on the board: dragged with the mouse, or picked up with Space when focused (A11Y-7). */
 export const DealCard = memo(function DealCard({ deal, onMove, wasDragged }: Props) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, isDragging } = useSortable({
@@ -62,8 +83,7 @@ export const DealCard = memo(function DealCard({ deal, onMove, wasDragged }: Pro
       {...attributes}
       {...listeners}
     >
-      <CardBody deal={deal} onNameClick={(event) => wasDragged() && event.preventDefault()} />
-      <CardMenu deal={deal} onMove={(stage) => onMove(deal, stage)} />
+      <CardContent deal={deal} onMove={onMove} wasDragged={wasDragged} />
     </li>
   );
 });

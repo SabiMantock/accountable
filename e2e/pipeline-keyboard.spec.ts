@@ -1,6 +1,6 @@
 import { expect, test } from "./fixtures";
 import { findByName } from "./api";
-import { card, laneNames } from "./board";
+import { arrowsListening, card, laneNames } from "./board";
 
 const announcer = (page: import("@playwright/test").Page) => page.getByTestId("board-announcer");
 
@@ -13,6 +13,7 @@ test("pick up with Space, move with the arrows within and between columns, drop 
   await card(page, name).focus();
   await page.keyboard.press("Space");
   await expect(announcer(page)).toHaveText(`Picked up ${name}. Proposal, position 2 of ${proposal.length}.`);
+  await arrowsListening(page);
 
   await page.keyboard.press("ArrowDown");
   await expect(announcer(page)).toHaveText(`${name}: Proposal, position 3 of ${proposal.length}.`);
@@ -41,8 +42,8 @@ test("Escape puts the card back where it was", async ({ page, request }) => {
   const name = proposal[2];
   await card(page, name).focus();
   await page.keyboard.press("Space");
-  // dnd-kit starts listening for the arrow keys a moment after the pick-up, as a person would wait to hear it.
   await expect(announcer(page)).toHaveText(/^Picked up/);
+  await arrowsListening(page);
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("ArrowRight");
   await expect(announcer(page)).toHaveText(new RegExp(`^${name}: Won, position`));
@@ -61,6 +62,7 @@ test("moving into an empty lane and across a scrolled lane works by place, not b
   await card(page, name).focus();
   await page.keyboard.press("Space");
   await expect(announcer(page)).toHaveText(/^Picked up/);
+  await arrowsListening(page);
   await page.keyboard.press("ArrowLeft");
   const negotiation = await laneNames(page, "Negotiation");
   await expect(announcer(page)).toHaveText(`${name}: Negotiation, position ${negotiation.length} of ${negotiation.length}.`);

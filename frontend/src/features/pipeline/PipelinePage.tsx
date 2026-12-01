@@ -14,7 +14,7 @@ import {
   type KeyboardCoordinateGetter,
 } from "@dnd-kit/core";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { errorMessage } from "../../lib/api";
 import { money } from "../../lib/format";
 import { usePageTitle } from "../../lib/usePageTitle";
@@ -124,6 +124,23 @@ const ACCESSIBILITY = {
 
 const reducedMotion = () =>
   typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+type LaneCardsProps = {
+  ids: number[];
+  byId: Map<number, DealRow>;
+  onMove: (deal: DealRow, stage: StageKey) => void;
+  wasDragged: () => boolean;
+};
+
+// A move re-renders the board several times (the new data, the saved lanes, the save
+// starting, the announcement), so a lane's cards are only listed again when they change (PERF-3).
+const LaneCards = memo(function LaneCards({ ids, byId, onMove, wasDragged }: LaneCardsProps) {
+  return ids.map((id) => {
+    const deal = byId.get(id);
+    if (!deal) return null;
+    return <DealCard key={id} deal={deal} onMove={onMove} wasDragged={wasDragged} />;
+  });
+});
 
 export function PipelinePage() {
   usePageTitle("Pipeline");
@@ -383,11 +400,7 @@ function Board({ deals }: { deals: DealRow[] }) {
               onAdd={() => openNewDeal({ stage: s.key })}
               laneRef={(node) => (node ? laneNodes.current.set(s.key, node) : laneNodes.current.delete(s.key))}
             >
-              {lanes[s.key].map((id) => {
-                const deal = byId.get(id);
-                if (!deal) return null;
-                return <DealCard key={id} deal={deal} onMove={moveFromMenu} wasDragged={wasDragged} />;
-              })}
+              <LaneCards ids={lanes[s.key]} byId={byId} onMove={moveFromMenu} wasDragged={wasDragged} />
             </Lane>
           ))}
         </BoardArea>

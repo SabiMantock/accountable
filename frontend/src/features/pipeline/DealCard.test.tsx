@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { dealRow } from "../../test/data";
 import { renderUi } from "../../test/render";
 import type { DealRow } from "../deals/api";
-import { DealCard, DragCard } from "./DealCard";
+import { DealCard, DragCard, sameCard } from "./DealCard";
 
 function renderCard(extra: Partial<DealRow> = {}, wasDragged = () => false) {
   const deal = dealRow({ id: 3, name: "Kiosks", ...extra });
@@ -78,6 +78,14 @@ describe("a card on the board (PIPE-3)", () => {
     await user.click(await screen.findByRole("menuitem", { name: "Lost" }));
     expect(onMove.mock.calls).toEqual([[deal, "lost"]]);
   });
+});
+
+it("a card is drawn again when anything it shows changes, but not for a new position alone (PERF-3)", () => {
+  const props = { deal: dealRow({ position: 0 }), onMove: vi.fn(), wasDragged: () => false };
+  expect(sameCard(props, { ...props, deal: { ...props.deal, position: 4 } })).toBe(true);
+  expect(sameCard(props, { ...props, deal: { ...props.deal, value: 1 } })).toBe(false);
+  expect(sameCard(props, { ...props, deal: { ...props.deal, stage: "won" } })).toBe(false);
+  expect(sameCard(props, { ...props, onMove: vi.fn() })).toBe(false);
 });
 
 it("the lifted card shows the same facts, and is hidden from screen readers, which hear the board instead", () => {

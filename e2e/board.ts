@@ -12,6 +12,15 @@ export async function laneNames(page: Page, stage: string): Promise<string[]> {
   return lane(page, stage).locator(":scope > li > a").allTextContents();
 }
 
+/**
+ * After a pick-up with Space, waits until the arrow keys move the card. The board announces
+ * the pick-up at once, but dnd-kit only listens for the arrows from a timer it sets then, so
+ * an arrow pressed straight after the announcement can be lost. A timer set now runs after it.
+ */
+export function arrowsListening(page: Page): Promise<unknown> {
+  return page.evaluate(() => new Promise((resolve) => setTimeout(resolve)));
+}
+
 /** The lanes tinted as the one a dragged card is over, by their headings. */
 export function tintedLanes(page: Page): Promise<string[]> {
   return page.locator("section[class*=highlighted] h2").allTextContents();
