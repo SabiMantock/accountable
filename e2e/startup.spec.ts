@@ -60,6 +60,9 @@ test("npm run dev starts both servers on the dashboard, Ctrl+C stops both, and a
     await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
     await expect(page.getByRole("dialog")).toBeHidden();
 
+    // Leave the app first. Vite's client in an open page polls the server while it's down
+    // and reloads the page once it's back, which can cut across the goto after the restart.
+    await page.goto("about:blank");
     await stopApp(app);
     expect(await answers(`http://127.0.0.1:${API_PORT}/api/health`)).toBe(false);
     expect(await answers(WEB)).toBe(false);

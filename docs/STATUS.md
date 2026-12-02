@@ -280,6 +280,11 @@ The second run (1 Dec) passed all of those, and failed one more test:
 
 - **`frame.spec.ts`, the skip link:** it pressed Tab as soon as `goto` returned, but React draws the page after the load event `goto` waits for. With Chrome's CPU slowed 4x the link wasn't there yet in 10 runs out of 10, and focus stayed on the page body. The test now waits for the link first. It was the only test pressing a key straight after `goto`.
 
+The third run (1 Dec) failed `startup.spec.ts`, at the `goto` after the restart (`net::ERR_ABORTED`):
+
+- **Cause:** the page was still open on the app when the test stopped it, and Vite's client in that page polls for the server once a second and reloads the page as soon as it's back. When that reload came just after the test's own `goto`, it cut the `goto` off. Reproduced locally in 1 run of 40 with the restart's timing varied. The "connection reset" page in CI's report came after: the test's `finally` stopped the app while Vite's reload was loading.
+- **Fix:** the test leaves the app (`about:blank`) before stopping it, so nothing polls during the restart. 40 runs of 40 pass with the timing varied, with no polling during the restart and one page request after it.
+
 ## Differences from the spec and plan, for review
 
 Since 17 Nov 2026, `docs/spec.md` describes each of these except the `fsevents` warning, so they're now differences from the MVP's plan only.
