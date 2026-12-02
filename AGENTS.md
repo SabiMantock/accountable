@@ -17,6 +17,7 @@ Read `docs/spec.md` first. It describes the whole product as it stands today, an
 - Each change has its own folder, `docs/changes/<branch name>/`, with its `intent.md` (what the change is for) and `plan.md` (how it gets built). The MVP's is `docs/changes/mvp/`.
 - Read only the current change's folder, the one named after the branch you're on (`git branch --show-current`). The other folders are a record of past changes: don't read them, and don't treat them as a description of the product. If the branch has no folder, work from `docs/spec.md` and the request.
 - A change updates `docs/spec.md` so it describes the product as it will be once the change is merged.
+- At Deploy, after the review fixes and before the merge, follow `docs/IMPROVE.md` to improve the harness.
 
 ## Checks
 
