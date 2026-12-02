@@ -305,3 +305,9 @@ Since 17 Nov 2026, `docs/spec.md` describes each of these except the `fsevents` 
 ## Next
 
 - **Test stage** of the course. Optional, from the plan's risks: run the end-to-end tests in parallel, with a database and servers per worker.
+
+## Dark mode (branch `dark-mode`)
+
+- **Intent:** `docs/changes/dark-mode/intent.md`, with the answers from the intent questions: the brand's dark surfaces as written, an icon button toggle, and a dark-mode axe sweep plus a token contrast test as proof.
+- **Spec:** `docs/spec.md` describes the product with dark mode: the MODE requirements, a light and a dark value for every color token, the new tokens that split `--ink` and the strong shades by job, and decisions 18 to 22.
+- **Plan:** `docs/changes/dark-mode/plan.md`: the files that change, six phases (a light-mode baseline, tokens, components, the switch, end-to-end tests, screenshots), ten risks, and the unit and end-to-end tests, with a table tracing MODE-1 to MODE-5, UI-1 and A11Y-3 to their proof. No code written yet.

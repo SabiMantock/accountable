@@ -589,6 +589,7 @@ Every color is a token in `frontend/src/styles/tokens.css`, with a value for eac
 | `--sea-green-strong` | `#037D5D` | Ticked checkboxes (5.1:1) |
 | `--cerulean-strong` | `#0F7698` | The chosen day in the calendar (5.2:1) |
 | `--raspberry-strong` | `#D91342` | Late and Overdue badges, the overdue date block and Delete buttons (5.1:1) |
+| `--on-strong` | `#FFFFFF` | The white text and ticks on the strong fills |
 
 **Tints** are for badge backgrounds and hover states. In light mode each is about 15% of its color on white, and Midnight text on any of them is above 9.9:1. In dark mode each is about 20% of its color on black (30% for Cerulean, which is darker), and Sea Mist text on any of them is above 10:1.
 
@@ -603,7 +604,7 @@ Every color is a token in `frontend/src/styles/tokens.css`, with a value for eac
 
 `--sea-mist-tint` is the fill of Lost badges and secondary buttons. In light mode it's Sea Mist itself (8.3:1 with Midnight), since a 15% tint of Sea Mist is almost white. In dark mode it's a grey that shows on black and on Midnight (6.5:1 with Sea Mist).
 
-**Shadows and dimming**: `--shadow-float` is a soft Midnight shadow in light mode and a deeper black one in dark mode. `--overlay`, the dimming behind a dialog, is Midnight at 36% in light mode and black at 60% in dark mode.
+**Shadows and dimming**: `--shadow-float` (menus, dialogs, tooltips and messages) and `--shadow-lift` (a card being dragged) are soft Midnight shadows in light mode and deeper black ones in dark mode. `--overlay`, the dimming behind a dialog, is Midnight at 36% in light mode and black at 60% in dark mode.
 
 **Stage colors**, used for lane dots, badges, the funnel and the pipeline's value bar:
 
@@ -636,8 +637,8 @@ The open stages warm up from cool blue to hot pink as a deal gets closer, Won ta
 
 - **The toggle** sits in the top bar, between the sections and "New deal". It's a 32px icon button in the usual icon button style, with Lucide's `Moon` in light mode and `Sun` in dark mode, and its name and tooltip say which mode it switches to (MODE-1).
 - **How it switches**: `tokens.css` holds the light values on `:root` and the dark values under `:root[data-theme="dark"]`. The toggle sets `data-theme` on the `<html>` element, and `color-scheme` follows it, so Chrome draws its own parts, such as scrollbars, in the same mode. Colors change in one step, with no transition.
-- **How it's remembered**: in the browser's `localStorage`, under `accountable-theme`, as `light` or `dark`. A small script in `index.html` reads it and sets `data-theme` before the page is drawn, so a dark page never shows light first (MODE-3). Any other value, or storage that can't be read, means light mode.
-- **Charts**: Recharts takes its colors as values rather than from CSS, so the charts read the token values for the current mode and draw again when the mode changes.
+- **How it's remembered**: in the browser's `localStorage`, under `accountable-theme`, as `light` or `dark`. A small script in `index.html` reads it and sets `data-theme` before the page is drawn, so a dark page never shows light first (MODE-3). Any other value means light mode.
+- **Charts**: the charts give Recharts references to the tokens, such as `var(--slate)`, rather than color values, so they change with the mode without drawing again.
 - Dark mode has the same layout, sizes, fonts and shapes as light mode. Only the colors change.
 
 ### Motion
@@ -664,7 +665,7 @@ A **large set** (300 organizations, 300 contacts, 300 deals and 2,000 activities
 
 `npm test` runs all three suites and fails if any test fails, or if the unit tests cover less than 80% of the frontend or of the backend. Every source file counts, whether or not a test loads it: statements, branches, functions and lines each for the frontend, and lines and branches together for the backend.
 
-- **Vitest** for the frontend's components, with only `fetch` replaced: what each page, form and dialog shows, what it sends and what it does when the server refuses. And for its logic: money and date formatting (in the Los Angeles and Auckland time zones too), the pipeline's totals and `applyMove`, where a drop lands, the late and overdue rules, the delete message wording, table sorting and search, the API client's errors and the forms' server errors. A contrast test reads `tokens.css` and checks every text token against each background it's used on, in both modes, to A11Y-3. The mode toggle is tested for what it shows and what it stores. A Vitest test also type-checks the frontend and the end-to-end tests with `tsc`, which rules out unused imports, variables and parameters.
+- **Vitest** for the frontend's components, with only `fetch` replaced: what each page, form and dialog shows, what it sends and what it does when the server refuses. And for its logic: money and date formatting (in the Los Angeles and Auckland time zones too), the pipeline's totals and `applyMove`, where a drop lands, the late and overdue rules, the delete message wording, table sorting and search, the API client's errors and the forms' server errors. A token test reads `tokens.css` and checks that every color matches the Colors tables in this spec, in both modes, that each text color meets A11Y-3 against the backgrounds it's used on, and that no other source file writes a color of its own. The mode toggle is tested for what it shows and what it stores. A Vitest test also type-checks the frontend and the end-to-end tests with `tsc`, which rules out unused imports, variables and parameters.
 - **pytest** for the backend: each endpoint, the STAGE rules on every route, the delete rules and counts, the timelines, every dashboard figure against data built for the test, the sample data's promises for several "todays", and the seed and clear commands with and without `yes`. Every route that changes data is listed in one place, and each is checked to commit before it replies, to refuse a foreign `Host` and to refuse a body another site could send. Saves at the same time are checked to wait for each other. Checks on the code and docs: no backend module imports what it doesn't use, every requirement ID in this spec is traced in a plan, and every `npx` tool in `.mcp.json` names an exact version. Each test gets a fresh database.
 - **Playwright Test** in Chrome (`channel: "chrome"`), for every section and action as a salesperson would use them, including the keyboard-only routes. The tests start their own backend and frontend on ports 8100 and 5273, with their own database in the system's temp folder, deleted at the start of each run. Before each test, the reset route loads the sample, empty or large data. Tests run one at a time. Every page and open dialog is checked with axe for WCAG 2.1 A and AA problems, and a test fails on any unexpected error in the browser's console or any request that leaves 127.0.0.1. Each test starts in light mode, with nothing stored. One test switches to dark mode and back and checks that the choice survives a reload. Another switches to dark mode, then visits every page and opens a form dialog, a delete dialog, a card menu, the calendar and a message, and checks each with axe. The startup test runs `scripts/dev.mjs` on ports 8200 and 5373. Per-test traces are off; `npx playwright test --trace on` records them.
 
