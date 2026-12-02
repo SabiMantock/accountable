@@ -27,7 +27,7 @@
 }
 .stageIcon {
   background: var(--sea-green);
-  color: var(--ink);
+  color: var(--midnight);
 }
 .customerIcon {
   background: var(--sea-green-tint);
@@ -76,7 +76,7 @@
 }
 .overdue {
   background: var(--raspberry-strong);
-  color: #fff;
+  color: var(--on-strong);
   font-weight: 600;
 }
 .done > span:first-child {

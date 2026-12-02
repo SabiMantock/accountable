@@ -1,6 +1,7 @@
 import { Building2, CircleDollarSign, LayoutDashboard, SquareKanban, Users } from "lucide-react";
 import { NavLink } from "react-router";
 import { Button } from "./Button";
+import { ModeToggle } from "./ModeToggle";
 import styles from "./TopBar.module.css";
 
 const SECTIONS = [
@@ -11,7 +12,7 @@ const SECTIONS = [
   { to: "/pipeline", name: "Pipeline", icon: SquareKanban, end: false },
 ];
 
-/** The wordmark, the five sections (the current one a Midnight pill) and "New deal". */
+/** The wordmark, the five sections (the current one a pill), the mode toggle and "New deal". */
 export function TopBar({ onNewDeal }: { onNewDeal: () => void }) {
   return (
     <header className={styles.topbar}>
@@ -31,9 +32,12 @@ export function TopBar({ onNewDeal }: { onNewDeal: () => void }) {
           ))}
         </ul>
       </nav>
-      <Button variant="primary" onClick={onNewDeal}>
-        New deal
-      </Button>
+      <div className={styles.actions}>
+        <ModeToggle />
+        <Button variant="primary" onClick={onNewDeal}>
+          New deal
+        </Button>
+      </div>
     </header>
   );
 }

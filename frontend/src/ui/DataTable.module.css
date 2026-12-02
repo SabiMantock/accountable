@@ -35,9 +35,9 @@
   opacity: 1;
 }
 .search input:focus-visible {
-  outline: 2px solid var(--cerulean);
+  outline: 2px solid var(--focus);
   outline-offset: 1px;
-  border-color: var(--cerulean);
+  border-color: var(--focus);
 }
 
 .table {

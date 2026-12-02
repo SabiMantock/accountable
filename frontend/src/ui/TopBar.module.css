@@ -57,10 +57,18 @@
   text-decoration: none;
 }
 .nav a.current {
-  background: var(--ink);
-  color: #fff;
+  background: var(--inverse);
+  color: var(--on-inverse);
   font-weight: 600;
 }
 .nav a.current:focus-visible {
-  outline-color: var(--cerulean);
+  outline-color: var(--focus);
+}
+/* The mode toggle and "New deal". The toggle's 40 pixels come out of the empty space beside
+   the sections, so they stay centered where they were before it (MODE-5). */
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: -40px;
 }

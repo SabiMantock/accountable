@@ -35,7 +35,7 @@ export const STAGES: Stage[] = [
     tint: "var(--raspberry-tint)",
   },
   { key: "won", name: "Won", probability: 100, open: false, color: "var(--sea-green)", tint: "var(--sea-green-tint)" },
-  { key: "lost", name: "Lost", probability: 0, open: false, color: "var(--sea-mist)", tint: "var(--sea-mist)" },
+  { key: "lost", name: "Lost", probability: 0, open: false, color: "var(--sea-mist)", tint: "var(--sea-mist-tint)" },
 ];
 
 export const STAGE_KEYS = STAGES.map((s) => s.key);

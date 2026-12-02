@@ -61,6 +61,14 @@ describe("the top bar", () => {
     expect(current()).toEqual([section]);
   });
 
+  it("has the mode toggle just before New deal (MODE-1)", () => {
+    renderApp("/nowhere");
+    const buttons = within(screen.getByRole("banner"))
+      .getAllByRole("button")
+      .map((button) => button.getAttribute("aria-label") ?? button.textContent);
+    expect(buttons.slice(-2)).toEqual(["Switch to dark mode", "New deal"]);
+  });
+
   it("moves to a section", async () => {
     const { user, router } = renderUi(<TopBar onNewDeal={() => {}} />, "/deals/12");
     await user.click(nav().getByRole("link", { name: "Contacts" }));

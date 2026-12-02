@@ -15,9 +15,9 @@
   border-color: var(--ink);
 }
 .box[data-state="checked"] {
-  border-color: var(--sea-green-text);
-  background: var(--sea-green-text);
-  color: #fff;
+  border-color: var(--sea-green-strong);
+  background: var(--sea-green-strong);
+  color: var(--on-strong);
 }
 .indicator svg {
   width: 14px;
@@ -25,8 +25,8 @@
   stroke-width: 3;
 }
 .onAlert {
-  border-color: #fff;
+  border-color: var(--on-strong);
 }
 .onAlert:focus-visible {
-  outline-color: #fff;
+  outline-color: var(--on-strong);
 }

@@ -28,7 +28,7 @@
   padding: 0 8px;
   border-radius: 999px;
   background: var(--raspberry-strong);
-  color: #fff;
+  color: var(--on-strong);
   font-size: 13px;
   font-weight: 600;
   white-space: nowrap;

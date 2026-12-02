@@ -7,9 +7,9 @@ import { monthPoints, showsYear, type MonthPoint } from "./months";
 import { ValueTick } from "./ValueTick";
 import styles from "./Dashboard.module.css";
 
-const INK = "#073B4C";
-const AXIS = "#52707A";
-const GRID = "#E3EAEC";
+const INK = "var(--ink)";
+const AXIS = "var(--ink-muted)";
+const GRID = "var(--rule)";
 
 type TickProps = { x?: number; y?: number; payload?: { value: string; index: number } };
 
@@ -99,12 +99,12 @@ export function RevenueChart({ months }: { months: Dashboard["months"] }) {
             <Area
               type="linear"
               dataKey="won_value"
-              stroke="#037D5D"
+              stroke="var(--sea-green-text)"
               strokeWidth={2.5}
-              fill="rgba(6, 214, 160, 0.16)"
+              fill="color-mix(in srgb, var(--sea-green) 16%, transparent)"
               fillOpacity={1}
-              dot={{ r: 4.5, fill: "#06D6A0", stroke: "#FFFFFF", strokeWidth: 2 }}
-              activeDot={{ r: 6, fill: "#06D6A0", stroke: "#FFFFFF", strokeWidth: 2 }}
+              dot={{ r: 4.5, fill: "var(--sea-green)", stroke: "var(--panel)", strokeWidth: 2 }}
+              activeDot={{ r: 6, fill: "var(--sea-green)", stroke: "var(--panel)", strokeWidth: 2 }}
               isAnimationActive={false}
             >
               <LabelList

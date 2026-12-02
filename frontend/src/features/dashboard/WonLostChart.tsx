@@ -8,10 +8,10 @@ import { useWidth } from "./useWidth";
 import { ValueTick } from "./ValueTick";
 import styles from "./Dashboard.module.css";
 
-const AXIS = "#52707A";
-const GRID = "#E3EAEC";
-const WON = "#06D6A0";
-const LOST = "#7A9199";
+const AXIS = "var(--ink-muted)";
+const GRID = "var(--rule)";
+const WON = "var(--sea-green)";
+const LOST = "var(--slate)";
 
 type TickProps = { x?: number; y?: number; payload?: { index: number } };
 
@@ -112,7 +112,7 @@ export function WonLostChart({ months }: { months: Dashboard["months"] }) {
             />
             <Tooltip
               content={<WonLostTooltip />}
-              cursor={{ fill: "rgba(7, 59, 76, 0.04)" }}
+              cursor={{ fill: "var(--ink)", fillOpacity: 0.04 }}
               isAnimationActive={false}
             />
             <Bar

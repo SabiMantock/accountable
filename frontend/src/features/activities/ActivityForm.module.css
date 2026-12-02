@@ -36,12 +36,12 @@
   background: var(--lane);
 }
 .type input:checked + span {
-  background: var(--ink);
-  color: #fff;
+  background: var(--inverse);
+  color: var(--on-inverse);
   font-weight: 600;
 }
 .type input:focus-visible + span {
-  outline: 2px solid var(--cerulean);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 .row {

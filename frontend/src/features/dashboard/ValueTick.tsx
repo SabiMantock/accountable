@@ -1,6 +1,6 @@
 import styles from "./Dashboard.module.css";
 
-const AXIS = "#52707A";
+const AXIS = "var(--ink-muted)";
 
 type Props = { x?: number; y?: number; payload?: { value: number }; format?: (value: number) => string };
 

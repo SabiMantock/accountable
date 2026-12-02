@@ -16,7 +16,7 @@
   gap: 14px;
   padding: 14px 10px 14px 18px;
   border-radius: var(--r-card);
-  background: var(--ink);
+  background: var(--midnight);
   color: var(--sea-mist);
   box-shadow: var(--shadow-float);
   animation: slide var(--motion) ease-out;
@@ -50,7 +50,7 @@
   color: var(--sea-mist);
 }
 .close:hover {
-  background: rgba(205, 216, 219, 0.14);
+  background: color-mix(in srgb, var(--sea-mist) 14%, transparent);
 }
 .close:focus-visible {
   outline-color: var(--sea-green);

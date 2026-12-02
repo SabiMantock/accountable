@@ -24,13 +24,13 @@
 
 .primary {
   background: var(--sea-green);
-  color: var(--ink);
+  color: var(--midnight);
 }
 .primary:hover:not(:disabled) {
   filter: brightness(0.94);
 }
 .secondary {
-  background: var(--sea-mist);
+  background: var(--sea-mist-tint);
   color: var(--ink);
 }
 .secondary:hover:not(:disabled) {
@@ -38,7 +38,7 @@
 }
 .danger {
   background: var(--raspberry-strong);
-  color: #fff;
+  color: var(--on-strong);
 }
 .danger:hover:not(:disabled) {
   filter: brightness(0.92);
@@ -72,7 +72,7 @@
 }
 .tone-danger:hover {
   background: var(--raspberry-tint);
-  color: var(--raspberry-strong);
+  color: var(--raspberry-text);
 }
 .size-sm {
   width: 28px;
@@ -87,7 +87,7 @@
   z-index: 60;
   padding: 5px 9px;
   border-radius: 6px;
-  background: var(--ink);
+  background: var(--midnight);
   color: var(--sea-mist);
   font-size: 13px;
   line-height: 1.3;

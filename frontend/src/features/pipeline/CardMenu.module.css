@@ -23,7 +23,7 @@
   width: 208px;
   padding: 6px;
   border-radius: var(--r-card);
-  background: var(--panel);
+  background: var(--raised);
   box-shadow: var(--shadow-float);
   animation: pop var(--motion) ease-out;
 }
@@ -46,7 +46,7 @@
   background: var(--page);
 }
 .item:focus-visible {
-  outline: 2px solid var(--cerulean);
+  outline: 2px solid var(--focus);
   outline-offset: -2px;
 }
 .item svg {

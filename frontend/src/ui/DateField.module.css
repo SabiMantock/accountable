@@ -20,7 +20,7 @@
   z-index: 50;
   padding: 12px;
   border-radius: var(--r-card);
-  background: var(--panel);
+  background: var(--raised);
   box-shadow: var(--shadow-float);
   font-size: 14px;
 }
@@ -28,7 +28,7 @@
 .popover :global(.rdp-root) {
   --rdp-accent-color: var(--cerulean-strong);
   --rdp-accent-background-color: var(--cerulean-tint);
-  --rdp-today-color: var(--cerulean-strong);
+  --rdp-today-color: var(--cerulean-text);
   --rdp-day-height: 38px;
   --rdp-day-width: 38px;
   --rdp-selected-border: 2px solid var(--cerulean-strong);
@@ -51,7 +51,7 @@
 }
 .popover :global(.rdp-selected .rdp-day_button) {
   background: var(--cerulean-strong);
-  color: #fff;
+  color: var(--on-strong);
 }
 .footer {
   display: flex;

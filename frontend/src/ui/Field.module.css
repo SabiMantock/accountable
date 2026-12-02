@@ -57,12 +57,12 @@ textarea.input {
   opacity: 1;
 }
 .input:focus-visible {
-  outline: 2px solid var(--cerulean);
+  outline: 2px solid var(--focus);
   outline-offset: 1px;
-  border-color: var(--cerulean);
+  border-color: var(--focus);
 }
 .input[aria-invalid="true"] {
-  border-color: var(--raspberry-strong);
+  border-color: var(--raspberry-text);
 }
 
 .hint {
@@ -72,5 +72,5 @@ textarea.input {
 .error {
   font-size: 13px;
   font-weight: 600;
-  color: var(--raspberry-strong);
+  color: var(--raspberry-text);
 }

@@ -552,7 +552,7 @@ Every color is a token in `frontend/src/styles/tokens.css`, with a value for eac
 | `--rule` | `#E3EAEC` | `#1A2E35` | Faint dividers inside panels |
 | `--ink` | `#073B4C` Midnight | `#CDD8DB` Sea Mist | All main text (light 12.1:1 on white, dark 8.3:1) |
 | `--ink-muted` | `#52707A` | `#93A9B0` | Secondary text, labels, meta (light 5.3:1 on white and 4.8:1 on the page, dark 4.9:1) |
-| `--ink-muted-on-lane` | `#4A6670` | `#93A9B0` | Muted text on the pipeline's lanes (light 5.17:1, where `--ink-muted` is 4.48:1, dark 5.9:1) |
+| `--ink-muted-on-lane` | `#49656F` | `#96ABB2` | Muted text on the pipeline's lanes (light 5.25:1, where `--ink-muted` is 4.48:1, dark 6.1:1), and still 4.5:1 on a lane tinted under a dragged card |
 | `--midnight` | `#073B4C` | `#073B4C` | Text and icons on bright fills, such as Sea Green and Sea Mist (6.4:1 or more), and the background of tooltips and messages |
 | `--inverse` | `#073B4C` Midnight | `#CDD8DB` Sea Mist | Fills that stand out from the panels: the current section, the chosen status filter and activity type, today's follow-up date and the skip link |
 | `--on-inverse` | `#FFFFFF` | `#073B4C` | Text on `--inverse` (light 12.1:1, dark 8.3:1) |

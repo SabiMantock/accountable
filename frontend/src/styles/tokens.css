@@ -1,33 +1,60 @@
-/* Design tokens from docs/spec.md, Visual design. Light mode only. */
+/* Design tokens from docs/spec.md, Visual design: light mode on :root, dark mode below it. */
 :root {
+  color-scheme: light;
+
   --page: #f0f4f5;
   --panel: #ffffff;
+  /* Things that float: dialogs, menus, the calendar and the pickers' lists. */
+  --raised: #ffffff;
   --lane: #e6edef;
+  --rule: #e3eaec;
   --ink: #073b4c;
   --ink-muted: #52707a;
-  /* Muted text on the pipeline's lane grey: #52707A is 4.48:1 there, under AA; this is 5.17:1. */
-  --ink-muted-on-lane: #4a6670;
-  --rule: #e3eaec;
+  /* Muted text on the pipeline's lanes, where --ink-muted is 4.48:1, under AA. Dark enough to pass
+     on a lane tinted under a dragged card too. */
+  --ink-muted-on-lane: #49656f;
+  /* Text and icons on bright fills, and the background of tooltips and messages. */
+  --midnight: #073b4c;
+  /* Fills that stand out from the panels, such as the current section, and the text on them. */
+  --inverse: #073b4c;
+  --on-inverse: #ffffff;
+  --on-inverse-muted: #cdd8db;
   --field-border: #7a9199;
   --slate: #7a9199;
+  --focus: #118ab2;
 
-  /* Brand colors for fills, dots and charts, and darker shades wherever they carry text. */
+  /* Brand colors for fills, dots and charts, the same in both modes. */
   --sea-green: #06d6a0;
-  --sea-green-text: #037d5d;
-  --sea-green-tint: #daf9f1;
   --marigold: #ffc145;
-  --marigold-text: #946300;
-  --marigold-tint: #fff6e3;
   --coral: #f78c6b;
-  --coral-text: #cb380b;
-  --coral-tint: #feeee9;
   --cerulean: #118ab2;
-  --cerulean-strong: #0f7698;
-  --cerulean-tint: #dbedf3;
   --raspberry: #ef476f;
-  --raspberry-strong: #d91342;
-  --raspberry-tint: #fde3e9;
   --sea-mist: #cdd8db;
+
+  /* A brand color as text: darker in light mode, lighter in dark mode. */
+  --sea-green-text: #037d5d;
+  --marigold-text: #946300;
+  --coral-text: #cb380b;
+  --cerulean-text: #0f7698;
+  --raspberry-text: #d91342;
+
+  /* Fills that carry white text or a white tick, the same in both modes. */
+  --sea-green-strong: #037d5d;
+  --cerulean-strong: #0f7698;
+  --raspberry-strong: #d91342;
+  --on-strong: #ffffff;
+
+  /* Badge backgrounds and hover states. */
+  --sea-green-tint: #daf9f1;
+  --marigold-tint: #fff6e3;
+  --coral-tint: #feeee9;
+  --cerulean-tint: #dbedf3;
+  --raspberry-tint: #fde3e9;
+  --sea-mist-tint: #cdd8db;
+
+  --overlay: rgba(7, 59, 76, 0.36);
+  --shadow-float: 0 10px 30px rgba(7, 59, 76, 0.18), 0 2px 6px rgba(7, 59, 76, 0.08);
+  --shadow-lift: 0 14px 32px rgba(7, 59, 76, 0.22), 0 3px 8px rgba(7, 59, 76, 0.1);
 
   --font-sans: "Instrument Sans Variable", "Instrument Sans", system-ui, sans-serif;
   --font-serif: "Instrument Serif", Georgia, serif;
@@ -45,7 +72,44 @@
   --space-6: 24px;
   --space-8: 32px;
 
-  --shadow-float: 0 10px 30px rgba(7, 59, 76, 0.18), 0 2px 6px rgba(7, 59, 76, 0.08);
   --motion: 160ms;
   --topbar-height: 56px;
+}
+
+/* Dark mode: a #04232E page with black panels, and Midnight for things that float. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --page: #04232e;
+  --panel: #000000;
+  --raised: #073b4c;
+  --lane: #0a2d39;
+  --rule: #1a2e35;
+  --ink: #cdd8db;
+  --ink-muted: #93a9b0;
+  --ink-muted-on-lane: #96abb2;
+  --midnight: #073b4c;
+  --inverse: #cdd8db;
+  --on-inverse: #073b4c;
+  --on-inverse-muted: #2e5563;
+  --field-border: #7a9199;
+  --slate: #7a9199;
+  --focus: #06d6a0;
+
+  --sea-green-text: #06d6a0;
+  --marigold-text: #ffc145;
+  --coral-text: #f78c6b;
+  --cerulean-text: #5cbde0;
+  --raspberry-text: #ff8aa5;
+
+  --sea-green-tint: #012f23;
+  --marigold-tint: #33270e;
+  --coral-tint: #311c15;
+  --cerulean-tint: #052935;
+  --raspberry-tint: #351018;
+  --sea-mist-tint: #34494f;
+
+  --overlay: rgba(0, 0, 0, 0.6);
+  --shadow-float: 0 10px 30px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.35);
+  --shadow-lift: 0 14px 32px rgba(0, 0, 0, 0.6), 0 3px 8px rgba(0, 0, 0, 0.4);
 }

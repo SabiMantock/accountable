@@ -7,9 +7,6 @@
   margin: 0;
   padding: 0;
 }
-html {
-  color-scheme: light;
-}
 [hidden] {
   display: none !important;
 }
@@ -55,7 +52,7 @@ svg {
 }
 
 a {
-  color: var(--cerulean-strong);
+  color: var(--cerulean-text);
   text-decoration: none;
 }
 a:hover,
@@ -65,7 +62,7 @@ a:focus-visible {
 
 /* A clear ring for anything reached from the keyboard (A11Y-2). */
 :focus-visible {
-  outline: 2px solid var(--cerulean);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 :focus:not(:focus-visible) {
@@ -97,8 +94,8 @@ a:focus-visible {
   z-index: 100;
   padding: 8px 14px;
   border-radius: var(--r-control);
-  background: var(--ink);
-  color: #fff;
+  background: var(--inverse);
+  color: var(--on-inverse);
   font-weight: 600;
 }
 .skip-link:focus {
@@ -112,6 +109,13 @@ code {
   padding: 1px 5px;
   border-radius: 4px;
   background: var(--page);
+}
+
+/* Switching mode changes every color in one step: lib/mode.ts sets this for one frame. */
+:root[data-switching] *,
+:root[data-switching] *::before,
+:root[data-switching] *::after {
+  transition: none !important;
 }
 
 /* No movement at all when the computer asks for reduced motion (A11Y-9). */
