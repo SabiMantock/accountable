@@ -382,3 +382,13 @@ The spec now describes Accountable as it will be once `docs/changes/multi-user/i
 - **Checked:** decisions 1 to 37 each appear once, and every requirement ID the spec mentions is defined. The traceability test fails on the 31 new IDs until `docs/changes/multi-user/plan.md` has its Traceability table.
 - **Found while timing the unit tests (PERF-4):** two backend tests already take a second or more, `test_seed_waits_for_a_save_the_app_is_making` (1.11s) and `test_a_read_doesnt_wait_for_a_write` (1.01s). Every Vitest test is under a second; the slowest is the type-check at 0.5s.
 - **Out of date until the build:** `docs/TECH_STACK.md` (local SQLite only, "later, Supabase") and `.claude/agents/ui-check.md` (the top bar's mode toggle).
+
+## Plan for sign-in, search and the user menu (branch `multi-user`), 3 Dec 2026
+
+`docs/changes/multi-user/plan.md` is written. No code yet.
+
+- **Eight parts, none sharing a file**, so each can go to its own agent: the backend's database, sign-in and who did it (the critical path); the frontend's sign-in; "Added by" on records; running and deploying (`render.yaml`, `npm start`, local mode in `npm run dev` and the tests); the end-to-end sign-in tests; search; the top bar, which has a step in phases 2 and 3 so it keeps one owner; and the menu with the theme. The main session keeps `STATUS.md`, `TECH_STACK.md` and the spec.
+- **Three phases:** sign-in and the database, then search, then the user menu, each ending with `npm run check` and ui-check.
+- **New dependencies, with the case for each:** alembic, psycopg, pyjwt and supabase-js.
+- **Risks found while planning:** SQLite table rebuilds deleting rows through foreign keys; Postgres `INTEGER` being too small for the deal value limit; a Supabase project still on the legacy JWT secret; two first sign-ins racing on `auth_id`. Each has a fix and a test in the plan.
+- **Checked:** `test_every_spec_requirement_is_traced_in_a_plan` passes, now that the Traceability table has the 31 new IDs and the 19 changed ones.
