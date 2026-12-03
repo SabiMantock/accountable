@@ -108,9 +108,9 @@ test("a dark page is dark before the app's code runs (MODE-3)", async ({ page, c
   consoleGuard.allow(/Failed to load resource/);
   await page.route("**/src/main.tsx", (route) => route.abort());
   await page.reload();
-  // With the app's code blocked nothing loads the styles, so they're added by hand.
-  for (const sheet of ["tokens.css", "global.css"]) await page.addStyleTag({ url: `/src/styles/${sheet}` });
 
+  // The page's colors come from stylesheets in index.html, so Chrome draws its first frame
+  // in them rather than in its default white.
   expect(await page.locator("#root").innerHTML()).toBe("");
   expect(await theme(page)).toBe("dark");
   expect(await pageColor(page)).toBe(PAGE_DARK);

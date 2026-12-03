@@ -12,6 +12,10 @@
         document.documentElement.setAttribute("data-theme", "dark");
       }
     </script>
+    <!-- Linked here rather than imported by main.tsx, so the first frame already has the
+         mode's colors instead of Chrome's default white (MODE-3). -->
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/global.css" />
   </head>
   <body>
     <div id="root"></div>
