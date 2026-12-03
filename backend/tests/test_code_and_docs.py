@@ -41,9 +41,10 @@ def test_no_module_imports_what_it_doesnt_use():
 
 
 def test_every_spec_requirement_is_traced_in_a_plan():
-    """Every requirement ID in spec.md has a row in the Traceability table of the plan
-    for the change that added it, in docs/changes/<branch name>/plan.md."""
-    spec = (ROOT / "docs" / "spec.md").read_text()
+    """Every requirement ID in the spec (docs/spec.md and the area files in docs/specs/) has a row
+    in the Traceability table of the plan for the change that added it, in docs/changes/<branch name>/plan.md."""
+    spec_files = [ROOT / "docs" / "spec.md", *sorted((ROOT / "docs" / "specs").glob("*.md"))]
+    spec = "\n".join(path.read_text() for path in spec_files)
     plans = sorted((ROOT / "docs" / "changes").glob("*/plan.md"))
     assert plans, "no docs/changes/*/plan.md found"
     traced = "\n".join(plan.read_text() for plan in plans)

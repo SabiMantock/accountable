@@ -27,7 +27,7 @@ Start with `git diff --stat` for the list of files. Then read each changed file 
 
 - `docs/REVIEW.md`: the passes, and what counts as Important or a nit. It's the authority on how to review.
 - `AGENTS.md`: the rules for this repo. A change that breaks one is Important.
-- `docs/spec.md`: what the product does, as it will be once the change is merged.
+- `docs/spec.md`, then the area files in `docs/specs/` that the change touches: what the product does, as it will be once the change is merged. `docs/spec.md` has the index of area files.
 - `docs/STANDARDS.md`: the code standards.
 - The change's own folder, `docs/changes/<branch name>/`, with its `intent.md` and `plan.md`, if there is one. Read only that change's folder: the others are a record of past changes.
 - `docs/STATUS.md`, for what the change says was built and checked.
@@ -36,7 +36,7 @@ Never read `.env`. It holds the user's secrets.
 
 ## How to review
 
-Make each pass in `docs/REVIEW.md` on its own: Bugs, Security, Matches spec.md and plan.md, Code spec.md doesn't describe, and Standards.
+Make each pass in `docs/REVIEW.md` on its own: Bugs, Security, Matches the spec and plan.md, Code the spec doesn't describe, and Standards.
 
 For Bugs, follow each requirement the change touches through the code the way a person would meet it, including when something goes wrong: an empty list, a failed request, a value at the edge, the first frame drawn, the gap between two things. The policy asks for each requirement to be tried in Chrome. You can't run the app, so list the steps to try under "Try in Chrome" for the main session to run. For each new or changed test, say how it differs from real use: does it do by hand something the app should do, or check only where things end up?
 

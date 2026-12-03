@@ -1,4 +1,4 @@
-/* Design tokens from docs/spec.md, Visual design: light mode on :root, dark mode below it. */
+/* Design tokens from docs/specs/visual-design.md: light mode on :root, dark mode below it. */
 :root {
   color-scheme: light;
 

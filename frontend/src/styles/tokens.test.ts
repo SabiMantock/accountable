@@ -1,4 +1,4 @@
-// The color tokens against docs/spec.md: the values in both modes, the contrast of every
+// The color tokens against docs/specs/visual-design.md: the values in both modes, the contrast of every
 // text color on the backgrounds it's used on, and no colors anywhere else (A11Y-3, MODE-4, MODE-5).
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -38,7 +38,7 @@ function specColors(spec: string): Record<string, { light: string; dark: string 
 }
 
 const { light, dark } = modes(read("./tokens.css"));
-const spec = specColors(read("../../../docs/spec.md"));
+const spec = specColors(read("../../../docs/specs/visual-design.md"));
 const isHex = (value: string) => /^#[0-9a-f]{6}$/.test(value);
 
 describe("the color tokens match the spec", () => {

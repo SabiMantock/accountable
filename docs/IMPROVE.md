@@ -16,4 +16,4 @@ Run this at Deploy, after the review fixes and before the merge.
 
 ## Seen once
 
-- **The Stop hook fails at the end of Design** (dark-mode). Once `docs/spec.md` has new requirement IDs, `test_every_spec_requirement_is_traced_in_a_plan` wants a row for each in a plan, and `plan.md` comes at the next step. The agent rightly left it failing rather than write a placeholder plan, but the turn ended on a failure it couldn't fix.
+- **The Stop hook fails at the end of Design** (dark-mode). Once the spec has new requirement IDs, `test_every_spec_requirement_is_traced_in_a_plan` wants a row for each in a plan, and `plan.md` comes at the next step. The agent rightly left it failing rather than write a placeholder plan, but the turn ended on a failure it couldn't fix.

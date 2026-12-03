@@ -358,3 +358,16 @@ Two Claude Code subagents in `.claude/agents/`, both on Sonnet. `docs/spec.md` (
 - **Checked:** the workflow parses, with seven steps ending in `npm run check:quick`. `CI=true npm run check:quick`, the command CI now runs, passes all nine checks. `npm run check` passes too, with 146 end-to-end tests, and leaves no `playwright-report/`.
 - **Not checked yet:** a run on GitHub, which needs a push.
 - Out of date: the "CI, 24 Nov 2026" section above says CI runs every check and that Playwright writes an HTML report on CI.
+
+## Spec split by area (branch `multi-user`), 3 Dec 2026
+
+`docs/spec.md` is now a short summary of the whole product with an index, and the detail is in one file per product area in `docs/specs/`. Nothing the spec says has changed, only where it lives.
+
+- **The area files:** `organizations`, `contacts`, `deals`, `activities`, `pipeline`, `dashboard`, `records` (the field rules, tables, record pages, forms and deleting), `ui` (the frame, routes, wording and accessibility), `visual-design`, `light-and-dark-mode`, `architecture`, `data-and-api` and `testing`. Each has up to three parts, Requirements, Design and Decisions and limits, taken from the old Parts 1 to 3. Each requirement group sits whole in one file, except DATA, whose field tables went to each record's own file. Decisions keep their numbers, 1 to 22. The card order paragraph moved from the data model to `pipeline.md`.
+- **Wording changed only where it pointed at the old layout:** the intro, "Part 1 says exactly how each one behaves", "Part 2 of this spec" in UI-1, "every rule in Part 1" under How it fits together, and "this spec" three times under Testing and Subagents. Each area file starts with a line on what it covers and which other files to see.
+- **`AGENTS.md`:** read `docs/spec.md` first, then only the area files the change touches. A change keeps the area files it affects, and the index, up to date in the same change, and searches every area file for lines it makes untrue.
+- **`docs/REVIEW.md`:** the two spec passes check the change against the area files it touches and that it updated them, and search every area file before flagging code the spec doesn't describe.
+- **Also updated to match:** the reviewer and ui-check subagents, which pointed at "Part 1" and "Part 2" of the old file, and one line in `docs/IMPROVE.md`.
+- **Code, agreed with the user:** two tests read `docs/spec.md` directly. `tokens.test.ts` now reads the Colors tables from `docs/specs/visual-design.md`, and `test_every_spec_requirement_is_traced_in_a_plan` reads `docs/spec.md` and every file in `docs/specs/`. Only the paths changed, plus the comment at the top of `tokens.css`.
+- **Checked:** a script compared the old spec with the new files: every line of the old spec is in exactly one new file, apart from the headings and the cross-references above, and all 84 requirement IDs are there, each once. Each of the two tests fails when an area file is broken on purpose (an untraced STAGE-99 in `deals.md`, a wrong `--page` value in `visual-design.md`). `npm run check` passes all nine checks, with 146 end-to-end tests.
+- **Not changed:** the comments in `docs/mockups/tokens.css` and `shared.js` still name `docs/spec.md`, since the mockups are a record.
