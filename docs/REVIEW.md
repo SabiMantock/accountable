@@ -6,7 +6,7 @@ Every change is reviewed against this policy before it merges. The reviewer repo
 
 Make a separate pass over every change for each of these:
 
-- **Bugs:** the code does what it's meant to, including when something goes wrong.
+- **Bugs:** the code does what it's meant to, including when something goes wrong. Try each requirement the change touches in Chrome, the way a person would, rather than relying on the tests passing. Look at how each new test differs from real use, such as doing by hand what the app should do, or checking only the end state.
 - **Security:** no secrets or personal data are exposed, and nobody can do what they shouldn't.
 - **Matches spec.md and the change's plan.md:** the change does what those documents say, with nothing missing and nothing extra.
 - **Code spec.md doesn't describe:** flag any code, such as a route, screen, field or rule, that `docs/spec.md` doesn't describe.

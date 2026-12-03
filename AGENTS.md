@@ -17,6 +17,7 @@ Read `docs/spec.md` first. It describes the whole product as it stands today, an
 - Each change has its own folder, `docs/changes/<branch name>/`, with its `intent.md` (what the change is for) and `plan.md` (how it gets built). The MVP's is `docs/changes/mvp/`.
 - Read only the current change's folder, the one named after the branch you're on (`git branch --show-current`). The other folders are a record of past changes: don't read them, and don't treat them as a description of the product. If the branch has no folder, work from `docs/spec.md` and the request.
 - A change updates `docs/spec.md` so it describes the product as it will be once the change is merged.
+- When the build departs from the plan, or the person agrees to something new along the way, update `docs/spec.md` in the same step, not only `docs/STATUS.md`. Search the spec for every line the change makes untrue, such as a requirement, a decision, a table or the folder list, not only the line that names it.
 - At Deploy, after the review fixes and before the merge, follow `docs/IMPROVE.md` to improve the harness.
 
 ## Checks
@@ -47,5 +48,10 @@ Fix what the checks find. Don't weaken a rule, turn one off for a line or a file
 3. End-to-end tests: Playwright in Chrome (`npm run test:e2e`)
 
 It takes about 2 minutes. The tests start the app themselves on their own ports and database, so nothing else needs to be running and your data is left alone. A test left with `.only` makes the run fail, so every test runs. Run one suite with the `test:*` scripts above while you're working on something.
+
+A test proves a requirement only if it fails when a person would meet the bug:
+
+- Don't have a test do by hand what the app should do, such as loading a stylesheet or data. If a test needs that to pass, the app is probably missing it: check the app in Chrome before you change the test.
+- Check what the person sees along the way, not only where things end up, and try the edges, such as the gap between two cards or the first frame drawn, not only the middle.
 
 Update `docs/STATUS.md` when you finish a piece of work
