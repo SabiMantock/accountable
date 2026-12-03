@@ -38,6 +38,7 @@ Fix what the checks find. Don't weaken a rule, turn one off for a line or a file
 
 - Before each commit, lefthook (`lefthook.yml`) formats the staged files, then runs lint, types and gitleaks, without the tests
 - Claude Code's hooks are in `.claude/settings.json`: `npm run check:quick` runs when a turn ends, and a failure comes back once to be fixed; and edits to `.env` are blocked. Only the user edits `.env`
+- The `reviewer` subagent has its own hook, in `.claude/agents/reviewer.md`: its shell runs only commands that read
 
 ## Testing
 

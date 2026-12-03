@@ -278,6 +278,7 @@ scripts/check.mjs   runs every check in turn, the tests included
 lefthook.yml        the pre-commit hook
 .github/workflows/  ci.yml, which runs every check on each push
 .claude/hooks/      Claude Code's hooks
+.claude/agents/     Claude Code's subagents: reviewer and ui-check
 frontend/           React 19, Vite 8 and TypeScript 7
   src/features/     one folder per area: its pages, forms, data hooks and logic
   src/ui/           generic pieces that know nothing about deals or contacts
@@ -687,8 +688,16 @@ Hooks run some of them by themselves:
 - **Before each commit**, lefthook formats the staged files and stages the result, then runs ESLint and ruff check on them, tsc and ty over everything, and gitleaks on what's staged. No tests, so it takes a few seconds. `npm install` sets it up.
 - **When Claude Code finishes a turn**, `npm run check:quick` runs. If it fails, the turn goes on once with the failed checks' output, and then may end whatever the result.
 - **When Claude Code is about to edit `.env`**, with a file tool or a shell command that names it, the edit is blocked. A command that hides the name isn't seen.
+- **When the reviewer subagent runs a shell command**, the command is blocked unless every part of it only reads (Subagents, below).
 
 **On each push to any branch**, GitHub Actions runs the `check` job in `.github/workflows/ci.yml`. It runs both gitleaks scans first, over the whole history, so a leaked secret fails the run before anything else is installed. Then it installs Node.js 26, the latest uv and the npm packages, and runs `npm run check` with the Google Chrome on GitHub's Ubuntu runner. On CI, Playwright also writes an HTML report, which is uploaded as `playwright-report` if the run fails. The workflow uses no secrets, and its token can only read the repo.
+
+## Subagents
+
+Two Claude Code subagents, in `.claude/agents/`. Both run on Sonnet, and neither changes code.
+
+- **reviewer** reviews a branch, a commit or a range against `docs/REVIEW.md` and reports its findings by severity: Important, then at most five nits. It has Read, Grep, Glob and a shell. Its own hook, `.claude/hooks/read-only-bash.mjs`, lets a shell command through only if every part of it reads, such as `git diff`, `git log`, `git show` or `grep`, and refuses one that writes to a file, runs a command inside another or names `.env`. It can't run the app, so it lists the steps to try in Chrome for the main session.
+- **ui-check** opens the running app through the Playwright MCP server at 1280 by 800 pixels, takes a screenshot of each page in light and dark mode, and checks it against the `brand` skill and this spec. It reports what's broken, off-brand or different from the spec. Its screenshots go in `.playwright-mcp/`, which git ignores. It has only Read, Grep, Glob and the browser tools. It doesn't save, delete or drag anything, since the app it looks at uses the real database.
 
 ## Mockups
 
