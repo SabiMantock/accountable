@@ -306,6 +306,11 @@ Since 17 Nov 2026, `docs/spec.md` describes each of these except the `fsevents` 
 
 - **Test stage** of the course. Optional, from the plan's risks: run the end-to-end tests in parallel, with a database and servers per worker.
 
+## Ideas for later
+
+- Move the navigation from the top bar into a sidebar.
+- Use the top bar for the user's account avatar, once there's user sign-in.
+
 ## Dark mode (branch `dark-mode`)
 
 - **Intent:** `docs/changes/dark-mode/intent.md`, with the answers from the intent questions: the brand's dark surfaces as written, an icon button toggle, and a dark-mode axe sweep plus a token contrast test as proof.
