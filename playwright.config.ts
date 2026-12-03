@@ -18,8 +18,7 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   timeout: 30_000,
   expect: { timeout: 5_000 },
-  // CI uploads the HTML report when a run fails.
-  reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : [["list"]],
+  reporter: [["list"]],
   use: {
     baseURL: WEB_URL,
     channel: "chrome",

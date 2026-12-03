@@ -38,12 +38,5 @@ jobs:
 
       - run: npm ci
 
-      - run: npm run check
-
-      - name: Upload the Playwright report
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: playwright-report
-          path: playwright-report/
-          if-no-files-found: ignore # an earlier step failed before Playwright ran
+      # Leaves out the end-to-end tests: they run in npm run check on your own computer.
+      - run: npm run check:quick

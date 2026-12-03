@@ -349,3 +349,12 @@ Two Claude Code subagents in `.claude/agents/`, both on Sonnet. `docs/spec.md` (
   - Both frontmatter blocks parse as YAML, with `hooks` in the same shape as `.claude/settings.json`. Claude Code 2.1.335's own schema accepts `tools`, `model`, `skills` and `hooks` in an agent file, and an agent whose `hooks` block is invalid isn't loaded at all.
 - **Not checked yet:** neither subagent has run. Claude Code loads subagents when it starts, so they're tried after a restart.
 - **Difference from `docs/REVIEW.md`:** its Bugs pass asks for each requirement to be tried in Chrome, but the reviewer only reads, so it lists the steps under "Try in Chrome" for the main session to run.
+
+## Quicker CI (branch `subagents`), 3 Dec 2026
+
+`.github/workflows/ci.yml` now runs `npm run check:quick` instead of `npm run check`, so CI leaves out the end-to-end tests. On the last full run (dark-mode, 3 Dec) they took 5.6 of its 9 minutes. They now run only in `npm run check` on your own computer, so run it before each merge. `docs/spec.md` (Folders, Checks) and `AGENTS.md` (Checks) say so.
+
+- **Taken out:** the step that uploaded the Playwright report, and the HTML reporter in `playwright.config.ts` that wrote that report only when `CI` was set. Nothing else in the workflow was there only for the end-to-end tests: gitleaks, Node, uv and `npm ci` are all still needed.
+- **Checked:** the workflow parses, with seven steps ending in `npm run check:quick`. `CI=true npm run check:quick`, the command CI now runs, passes all nine checks. `npm run check` passes too, with 146 end-to-end tests, and leaves no `playwright-report/`.
+- **Not checked yet:** a run on GitHub, which needs a push.
+- Out of date: the "CI, 24 Nov 2026" section above says CI runs every check and that Playwright writes an HTML report on CI.

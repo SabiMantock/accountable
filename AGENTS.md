@@ -32,6 +32,8 @@ Run `npm run check` from the repo root before you say a piece of work is done. I
 
 It takes about 3 minutes. `npm run check:quick` runs the same checks without the end-to-end tests, for while you're working.
 
+CI (`.github/workflows/ci.yml`) runs gitleaks and then `npm run check:quick` on every push, so it leaves out the end-to-end tests. A passing CI run doesn't replace `npm run check` here, which is the only place they run: run it before each merge.
+
 Fix what the checks find. Don't weaken a rule, turn one off for a line or a file, or lower the coverage. If a rule doesn't suit the project, ask the user first.
 
 ## Hooks

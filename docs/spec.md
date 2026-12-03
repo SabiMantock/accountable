@@ -276,7 +276,7 @@ scripts/dev.mjs     starts both servers and opens the browser
 scripts/test.mjs    runs the three test suites in turn
 scripts/check.mjs   runs every check in turn, the tests included
 lefthook.yml        the pre-commit hook
-.github/workflows/  ci.yml, which runs every check on each push
+.github/workflows/  ci.yml, which runs every check but the end-to-end tests on each push
 .claude/hooks/      Claude Code's hooks
 .claude/agents/     Claude Code's subagents: reviewer and ui-check
 frontend/           React 19, Vite 8 and TypeScript 7
@@ -690,7 +690,7 @@ Hooks run some of them by themselves:
 - **When Claude Code is about to edit `.env`**, with a file tool or a shell command that names it, the edit is blocked. A command that hides the name isn't seen.
 - **When the reviewer subagent runs a shell command**, the command is blocked unless every part of it only reads (Subagents, below).
 
-**On each push to any branch**, GitHub Actions runs the `check` job in `.github/workflows/ci.yml`. It runs both gitleaks scans first, over the whole history, so a leaked secret fails the run before anything else is installed. Then it installs Node.js 26, the latest uv and the npm packages, and runs `npm run check` with the Google Chrome on GitHub's Ubuntu runner. On CI, Playwright also writes an HTML report, which is uploaded as `playwright-report` if the run fails. The workflow uses no secrets, and its token can only read the repo.
+**On each push to any branch**, GitHub Actions runs the `check` job in `.github/workflows/ci.yml`. It runs both gitleaks scans first, over the whole history, so a leaked secret fails the run before anything else is installed. Then it installs Node.js 26, the latest uv and the npm packages, and runs `npm run check:quick`. It leaves out the end-to-end tests, which took 5.6 of the 9 minutes of a full run on GitHub's runner, so `npm run check` on a developer's computer is the only place they run, and it has to pass before each merge. The workflow uses no secrets, and its token can only read the repo.
 
 ## Subagents
 
