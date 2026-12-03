@@ -39,11 +39,11 @@ See also `pipeline.md` for the board, `records.md` for the deals table (TBL-7) a
 - **STAGE-7** Adding a deal isn't a change of stage, so it doesn't record a "Moved from" entry. Saving a deal at the stage it's already at isn't one either.
 - **STAGE-8** A deal is **late** when it's at an open stage and its close date is before today. A late deal shows a "Late" badge next to its close date in the deals table, on its pipeline card and on its page.
 - **STAGE-9** A deal's **expected revenue** is its value times its probability of close. Totals are added up first and rounded to whole dollars only for display.
-- **STAGE-10** "Today" is the date on the computer Accountable runs on.
+- **STAGE-10** "Today" is the date in the time zone of the computer the backend runs on, which `TZ` can set. On Render, `render.yaml` sets it to the team's time zone.
 
 ### Deals (DEAL)
 
-- **DEAL-1** A deal's page shows its name, stage, late badge, value, probability of close, expected revenue, close date, organization and main contact, with Edit and Delete buttons.
+- **DEAL-1** A deal's page shows its name, stage, late badge, value, probability of close, expected revenue, close date, organization, main contact and who added it (USER-4), with Edit and Delete buttons.
 - **DEAL-2** The page has a stage control listing all six stages. Choosing one changes the stage under the STAGE-2 rules.
 - **DEAL-3** It shows the deal's timeline with a form to log an activity.
 
@@ -52,3 +52,5 @@ See also `pipeline.md` for the board, `records.md` for the deals table (TBL-7) a
 6\. **The Won rule applies on every save at Won** (STAGE-6), including a deal added straight into Won and a won deal whose main contact is changed. Adding a deal doesn't record a stage change.
 
 8\. **Whole dollars.** Values have no cents. Invoices in a later ERP will need cents.
+
+23\. **One "today" for the team.** Close dates set at Won and Lost, late deals, overdue follow-ups and the dashboard's months all depend on "today". Render's servers run on UTC, which would turn the date over at the wrong hour for most teams, so the service runs in the team's time zone. Someone working from another time zone sees the team's date. The edit form fills in the browser's own date (STAGE-3), which for them can differ near midnight.

@@ -10,6 +10,8 @@ Required fields are marked. Every text field is trimmed, and a field left blank 
 
 Each record's fields are in its own file: `organizations.md`, `contacts.md`, `deals.md` and `activities.md`.
 
+Each organization, contact, deal and activity also records who added it and who last changed it (USER-3). Neither is a field in any form.
+
 ### Tables (TBL)
 
 - **TBL-1** Organizations, Contacts and Deals each have a table with a search box, sortable columns, a "New organization" (or contact, or deal) button, and an Edit and a Delete button on each row. A table shows 25 rows a page, with Previous and Next buttons and a line such as "26–50 of 132".
@@ -49,7 +51,7 @@ Each record's fields are in its own file: `organizations.md`, `contacts.md`, `de
 
 ### Record pages
 
-- A header panel with the record's name, its badges (status, stage, late), its key facts as a row of label and value pairs, and the Edit and Delete buttons.
+- A header panel with the record's name, its badges (status, stage, late), its key facts as a row of label and value pairs ending with "Added by" (USER-4), and the Edit and Delete buttons.
 - On contact and deal pages the main column has the "Log activity" form at the top of the timeline. A side column lists the linked records: a contact's deals, or a deal's organization and contact.
 - On the organization page, the contacts and the deals are two panels side by side.
 

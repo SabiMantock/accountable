@@ -21,7 +21,7 @@ See also `dashboard.md` for the follow-ups list (DASH-6) and recent activity (DA
 
 - **ACT-1** A contact's page and a deal's page each have a form to log an activity: type, description, when (starting as now) and an optional follow-up date.
 - **ACT-2** A timeline lists entries newest first. Entries made at the same moment keep the order they happened in, so "Became a customer" sits above the "Moved from Negotiation to Won" that caused it. There are three kinds of entry:
-  - An activity shows its type, when it happened, its description and, if it has one, its follow-up date with a "Done" checkbox, plus Edit and Delete buttons.
+  - An activity shows its type, when it happened, who logged it (USER-4), its description and, if it has one, its follow-up date with a "Done" checkbox, plus Edit and Delete buttons.
   - A stage change reads "Moved from Proposal to Negotiation", with when it happened.
   - "Became a customer" names the deal that was won. This entry appears on contact timelines only.
 - **ACT-3** A contact's timeline also shows the activities and stage changes of every deal where they're the main contact, each labelled with the deal's name as a link. If a deal's main contact changes, those entries move to the new contact's timeline with it.
@@ -33,7 +33,7 @@ See also `dashboard.md` for the follow-ups list (DASH-6) and recent activity (DA
 ### Timeline
 
 - A vertical list with a small round icon for each entry: a sticky note, phone or envelope for activities, an arrow for a stage change, and a check for "Became a customer".
-- Each entry shows the date and time on its first line in muted ink, then the description. On a contact's timeline, entries from a deal carry a "Deal: Acme renewal" link.
+- Each entry shows the date and time on its first line in muted ink, followed for an activity by who logged it ("14 Nov 2026, 15:30 · Ana Ruiz"), then the description. On a contact's timeline, entries from a deal carry a "Deal: Acme renewal" link.
 - A follow-up shows as a chip: "Follow up 18 Nov 2026" with a checkbox. Overdue chips use the alert style.
 - Edit turns the entry into its form in place, with Save and Cancel.
 

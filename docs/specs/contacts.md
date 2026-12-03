@@ -20,5 +20,5 @@ See also `records.md` for their table (TBL-7) and what deleting one does (DEL-3)
 ### Contacts (CON)
 
 - **CON-1** The contacts table has a status filter: All, Lead, Qualified and Customer, each showing its count. The filter works together with search, and each count follows the search, so it matches the rows the filter will show. The filter is kept in the page address (for example `/contacts?status=lead`).
-- **CON-2** A contact's page shows their name, status, job title, organization (a link, or "No organization"), email (a mailto link) and phone (a tel link), with Edit and Delete buttons.
+- **CON-2** A contact's page shows their name, status, job title, organization (a link, or "No organization"), email (a mailto link), phone (a tel link) and who added them (USER-4), with Edit and Delete buttons.
 - **CON-3** It lists the deals where they're the main contact, and shows their timeline (ACT-3) with a form to log an activity.

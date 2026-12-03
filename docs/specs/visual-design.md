@@ -12,7 +12,7 @@ All three fonts are bundled through Fontsource, so they work offline.
 
 - **Instrument Sans** for headings and body text.
 - **JetBrains Mono** for money, percentages, counts and other figures, with tabular numbers so columns line up.
-- **Instrument Serif** for accents only: the dashboard greeting, and nowhere else.
+- **Instrument Serif** for accents only: the dashboard greeting and the sign-in screen's tagline, and nowhere else.
 
 | Use | Size and weight |
 |---|---|
@@ -22,6 +22,7 @@ All three fonts are bundled through Fontsource, so they work offline.
 | Small text (meta, chart axes) | 13px; nothing smaller |
 | Dashboard figures | 30px JetBrains Mono, 500 |
 | Dashboard greeting | 38px Instrument Serif |
+| Sign-in tagline | 24px Instrument Serif |
 
 ### Colors
 
@@ -33,7 +34,7 @@ Every color is a token in `frontend/src/styles/tokens.css`, with a value for eac
 |---|---|---|---|
 | `--page` | `#F0F4F5` | `#04232E` | Page background |
 | `--panel` | `#FFFFFF` | `#000000` | Panels, cards, the top bar, and the inside of fields and checkboxes |
-| `--raised` | `#FFFFFF` | `#073B4C` Midnight | Things that float: dialogs, menus, the calendar and the pickers' lists |
+| `--raised` | `#FFFFFF` | `#073B4C` Midnight | Things that float: dialogs, menus, the calendar, the pickers' lists and the search results |
 | `--lane` | `#E6EDEF` | `#0A2D39` | Pipeline lanes, hover backgrounds |
 | `--rule` | `#E3EAEC` | `#1A2E35` | Faint dividers inside panels |
 | `--ink` | `#073B4C` Midnight | `#CDD8DB` Sea Mist | All main text (light 12.1:1 on white, dark 8.3:1) |
@@ -52,7 +53,7 @@ Every color is a token in `frontend/src/styles/tokens.css`, with a value for eac
 | Token | Value | Used for |
 |---|---|---|
 | `--sea-green` | `#06D6A0` | Primary buttons (Midnight text, 6.4:1), Won, chart fills |
-| `--marigold` | `#FFC145` | Qualified, chart fills |
+| `--marigold` | `#FFC145` | Qualified, chart fills, the initials button (Midnight text, 7.5:1) |
 | `--coral` | `#F78C6B` | Proposal, chart fills |
 | `--cerulean` | `#118AB2` | New, chart fills |
 | `--raspberry` | `#EF476F` | Negotiation, chart fills |
