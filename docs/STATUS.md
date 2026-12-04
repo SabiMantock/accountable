@@ -311,6 +311,8 @@ Since 17 Nov 2026, `docs/spec.md` describes each of these except the `fsevents` 
 
 - Move the navigation from the top bar into a sidebar.
 - Run the end-to-end tests in parallel, with a database and servers per worker (decision 17).
+- Show an animation on the loading screens instead of the text.
+- Center the loading screens on the page.
 
 ## Dark mode (branch `dark-mode`)
 
