@@ -61,6 +61,38 @@ test("the menu holds the name, Change name, the themes and Sign out, and works f
   await expect(button).toBeFocused();
 });
 
+test("choosing from the menu, or closing Change name, gives focus back without opening the tooltip", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const button = menuButton(page);
+  const tooltip = page.getByRole("tooltip");
+  // The tooltip opens within a frame of its button taking focus, so two frames on it would show.
+  const twoFrames = () =>
+    page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+
+  await button.click();
+  await page.getByRole("menuitemradio", { name: "Light" }).click();
+  await expect(page.getByRole("menu")).toBeHidden();
+  await expect(button).toBeFocused();
+  await twoFrames();
+  await expect(tooltip).toHaveCount(0);
+
+  await button.click();
+  await page.getByRole("menuitem", { name: "Change name" }).click();
+  const dialog = page.getByRole("dialog", { name: "Change your name" });
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(button).toBeFocused();
+  await twoFrames();
+  await expect(tooltip).toHaveCount(0);
+
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  await expect(button).toBeFocused();
+  await expect(tooltip).toHaveText("Local user");
+});
+
 test("a changed name shows in the message, the initials, the menu and the records (USER-6)", async ({
   page,
   request,

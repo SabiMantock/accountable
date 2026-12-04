@@ -21,7 +21,7 @@ See also `visual-design.md` for fonts, colors and shapes, `light-and-dark-mode.m
 - **A11Y-1** Everything can be done with the keyboard alone, in a sensible tab order. On every page with the top bar, the first tab stop is a "Skip to main content" link.
 - **A11Y-2** Every focusable element shows a clear focus ring when it's reached from the keyboard.
 - **A11Y-3** Text meets WCAG AA contrast in light mode and in dark mode: 4.5:1 for body text and 3:1 for large text (24 pixels, or 19 pixels bold).
-- **A11Y-4** Dialogs keep focus inside them, close with Escape and return focus to whatever opened them. A form dialog opens with focus in its first field.
+- **A11Y-4** Dialogs keep focus inside them, close with Escape and return focus to whatever opened them. Focus given back by a dialog or a menu doesn't open that button's tooltip. A form dialog opens with focus in its first field.
 - **A11Y-5** Sortable headings are buttons, and say which way they're sorted to screen readers.
 - **A11Y-6** Icon-only buttons have a name that includes the record, such as "Edit Northwind Traders".
 - **A11Y-7** On the pipeline, a focused card can be picked up with Space, moved between and within columns with the arrow keys, dropped with Space and put back with Escape, and each step is announced. The card's menu gives a second way to change stage.

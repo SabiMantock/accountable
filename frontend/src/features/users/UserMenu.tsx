@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { readTheme, setTheme, type Theme } from "../../lib/mode";
 import { signOut } from "../../lib/session";
 import menu from "../../ui/Menu.module.css";
+import { giveFocusBack } from "../../ui/returnFocus";
 import { WithTooltip } from "../../ui/Tooltip";
 import { useMe } from "../auth/api";
 import { ChangeNameDialog } from "./ChangeNameDialog";
@@ -24,6 +25,8 @@ export function UserMenu() {
   // The dialog opens once the menu has closed and given focus back to the button, so the
   // dialog gives it back there too when it closes.
   const renameNext = useRef(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const wentElsewhere = useRef(false);
   if (!me) return null;
   const name = me.name ?? "";
 
@@ -36,7 +39,12 @@ export function UserMenu() {
           <DropdownMenu.Trigger asChild>
             {/* Its name starts with the initials it shows, so someone using speech input can say
                 them (WCAG 2.5.3, label in name). */}
-            <button type="button" className={styles.trigger} aria-label={`${initials(name)}, menu for ${name}`}>
+            <button
+              ref={button}
+              type="button"
+              className={styles.trigger}
+              aria-label={`${initials(name)}, menu for ${name}`}
+            >
               {initials(name)}
             </button>
           </DropdownMenu.Trigger>
@@ -47,7 +55,15 @@ export function UserMenu() {
             align="end"
             sideOffset={6}
             collisionPadding={24}
-            onCloseAutoFocus={() => {
+            onInteractOutside={() => {
+              wentElsewhere.current = true;
+            }}
+            onCloseAutoFocus={(event) => {
+              // In place of Radix's own: focus goes back to the button, unless the person clicked
+              // or moved elsewhere, but marked as given back so that the tooltip stays shut.
+              event.preventDefault();
+              if (!wentElsewhere.current) giveFocusBack(button.current);
+              wentElsewhere.current = false;
               if (renameNext.current) setRenaming(true);
               renameNext.current = false;
             }}
