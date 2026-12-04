@@ -23,6 +23,15 @@
             "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/block-env-edits.mjs\""
           }
         ]
+      },
+      {
+        "matcher": "Bash|PowerShell|Monitor",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/python-through-uv.mjs\""
+          }
+        ]
       }
     ],
     "Stop": [

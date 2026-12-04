@@ -300,17 +300,17 @@ Since 17 Nov 2026, `docs/spec.md` describes each of these except the `fsevents` 
 - `httpx2` replaces `httpx` in the dev dependencies, and `e2e/serve-backend.mjs` replaces `e2e/global-setup.ts` (both explained under phase 1).
 - Playwright traces are off by default (see phase 10). `npx playwright test --trace on` records them when needed.
 - `AGENTS.md` has a Testing section, although the plan says `AGENTS.md` doesn't change during the build. `npm test` runs `scripts/test.mjs`, which runs all three suites even when one fails, where the plan chained them with `&&`. Both came from the "`npm test` runs every suite" work, and the spec's "fails if any of them fails" still holds. On a Mac, `scripts/test.mjs` also keeps the computer awake while it runs (second review, nit 3).
-- The backend answers only requests addressed to `127.0.0.1` or `localhost` (review finding 4). Deploying to Render later will need its own host name added.
+- The backend answers only requests addressed to `127.0.0.1` or `localhost` (review finding 4), and, in the built app on Render, its own host name (`RENDER_EXTERNAL_HOSTNAME`, added on `multi-user`).
 - `npm install` prints a warning that `fsevents` has install scripts not covered by `allowScripts`. It's harmless: an optional macOS file-watching package that the app doesn't need.
 
 ## Next
 
-- **Test stage** of the course. Optional, from the plan's risks: run the end-to-end tests in parallel, with a database and servers per worker.
+- The rest of the Deploy steps in `docs/changes/multi-user/plan.md`: set up Supabase and the Render service, merge, then `npm start` against the team's data, and the checks under "Not checked yet" in its Build section below.
 
 ## Ideas for later
 
 - Move the navigation from the top bar into a sidebar.
-- Use the top bar for the user's account avatar, once there's user sign-in.
+- Run the end-to-end tests in parallel, with a database and servers per worker (decision 17).
 
 ## Dark mode (branch `dark-mode`)
 
@@ -348,7 +348,7 @@ Two Claude Code subagents in `.claude/agents/`, both on Sonnet. `docs/spec.md` (
 - **Checked:**
   - The hook, given the same JSON on stdin that Claude Code sends: 34 commands a review needs went through (exit 0) and 68 that write, run something or read `.env` were blocked (exit 2), each with the right reason. Also run through the shell-expanded command in the frontmatter.
   - Both frontmatter blocks parse as YAML, with `hooks` in the same shape as `.claude/settings.json`. Claude Code 2.1.335's own schema accepts `tools`, `model`, `skills` and `hooks` in an agent file, and an agent whose `hooks` block is invalid isn't loaded at all.
-- **Not checked yet:** neither subagent has run. Claude Code loads subagents when it starts, so they're tried after a restart.
+- **Since run:** each once on this branch, then on `multi-user` the reviewer twice and ui-check four times. ui-check's run here saved its four screenshots at the repo root, and they were committed by accident with this change. Fixed on `multi-user` (its Harness improved section).
 - **Difference from `docs/REVIEW.md`:** its Bugs pass asks for each requirement to be tried in Chrome, but the reviewer only reads, so it lists the steps under "Try in Chrome" for the main session to run.
 
 ## Quicker CI (branch `subagents`), 3 Dec 2026
@@ -437,3 +437,21 @@ A second `reviewer` run on the branch against `main` found nothing Important and
 - **Stale line:** the Build section above said nothing was committed. Removed.
 - **Misplaced comment:** `signOut`'s doc comment in `frontend/src/lib/session.ts` sat above `signInEnded`. Moved.
 - **Not done:** the reviewer's optional second guard, refusing to start when Supabase's settings report anonymous sign-ins on. The token check already closes it.
+
+## Harness improved (branch `multi-user`), 4 Dec 2026
+
+Followed `docs/IMPROVE.md`. What went wrong on this change: the two reviews' findings above, the Stop hook failing at the end of Design, the person asking twice for ui-check's findings to be fixed, ui-check's screenshots landing at the repo root, a startup error the person had to ask about, and, found in the sessions' tool calls, the build running `python3` directly. Five mistakes had happened before:
+
+- **Relying on how a library, service or tool behaves without checking.** Here: PyJWT's five-minute key cache (the first review's Important finding), Supabase's anonymous users having the `authenticated` role, Downshift holding a chosen result, and `ui-check.md` saying a screenshot named without a folder goes in `.playwright-mcp/`. Before: React Hook Form's "unchanged" field, SQLite's deferred transactions skipping the busy timeout, FastAPI's cleanup after the reply (MVP), and Recharts passing `fillOpacity` on to its dots (dark-mode). `AGENTS.md` (Testing) now says to read the docs or source for the case the code relies on, and test it. `docs/REVIEW.md` (Bugs) says to list what the change takes for granted about each and check it.
+- **A test that passes with the bug in place**, three times despite last round's correction: the search unit test clicked the box before typing, the key cache test finished inside the five minutes, and the theme tests didn't look at what else was on the screen, where the initials' tooltip stayed open. `AGENTS.md` (Testing) now names each: take only the person's steps, check what else is on the screen, and try what time and failure bring. The second review's sample data that never loaded after a failed first start is one of the last kind.
+- **The Stop hook failing at the end of Design**, in dark-mode and again here, on 31 new IDs with no `plan.md` yet. Agreed with the person: while the branch's folder has `intent.md` but no `plan.md`, the Stop hook sets `ACCOUNTABLE_BEFORE_PLAN`, and `test_every_spec_requirement_is_traced_in_a_plan` skips. `npm run check` and CI never set it. Checked: with `plan.md` moved aside, the test fails on its own (31 IDs), skips with the variable, and the Stop hook passes. With `plan.md` back and an untraced STAGE-99 planted in `deals.md`, the Stop hook still fails on that test. `testing.md` and `AGENTS.md` (Hooks) say so.
+- **ui-check's screenshots at the repo root**, in four of its five runs, starting on the `subagents` branch. The Playwright MCP server saves a filename without a folder at the workspace root, as its README says (`--output-dir` only covers unnamed files) and as its own output showed (`path: './ui-check-signin-light.png'`). Only the runs that put `.playwright-mcp/` in the filename saved there. Four were committed by accident in `a233550`, and the Test stage's run overwrote two of them. `ui-check.md` now gives the folder in the filename, and the four files are deleted, as the person agreed.
+- **Running `python3` instead of `uv run`**, against `docs/STANDARDS.md`: 175 of the build session's 792 distinct shell commands, mostly `python3 - <<'EOF'` scripts that edit files, and 5 in the MVP's sessions. Nobody flagged it, since a review only sees the diff. A new PreToolUse hook, `.claude/hooks/python-through-uv.mjs`, blocks a shell command that starts Python itself and says to use `uv run python`, or Edit and Write to change a file. Checked: 22 commands to block and 18 to let through, all right. Replaying the 3,210 distinct shell commands in this repo's sessions blocked 181, each a `python3 -` script or `python3 --version`, and nothing run through uv. Live, it blocked `python3 --version` and let `uv run --no-project python --version` through. `testing.md` and `AGENTS.md` (Hooks) describe it.
+
+Seen once, now in `docs/IMPROVE.md`: explaining away the tooltip in ui-check's screenshot instead of checking it, an error that named decision 33 without saying what to do, a test-only route reachable in the built app, a 401 landing after Sign out, and a stale `STATUS.md` line. The Stop hook entry is taken out.
+
+`docs/IMPROVE.md` now also says to read the subagents' own sessions, where the screenshot paths were found, and to search the sessions' tool calls for rules broken that nobody flagged, which is how the `python3` count was found.
+
+Out of date, now fixed above: the Render host name in the MVP's differences list, the account avatar under Ideas for later (now the initials button), Next (still the MVP's Test stage), and the Subagents section's "neither subagent has run".
+
+`npm run check` passes all nine checks, with the same tests as before: 666 Vitest, 351 pytest and 173 Playwright.

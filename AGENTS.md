@@ -40,7 +40,8 @@ Fix what the checks find. Don't weaken a rule, turn one off for a line or a file
 ## Hooks
 
 - Before each commit, lefthook (`lefthook.yml`) formats the staged files, then runs lint, types and gitleaks, without the tests
-- Claude Code's hooks are in `.claude/settings.json`: `npm run check:quick` runs when a turn ends, and a failure comes back once to be fixed; and edits to `.env` are blocked. Only the user edits `.env`
+- Claude Code's hooks are in `.claude/settings.json`: `npm run check:quick` runs when a turn ends, and a failure comes back once to be fixed; edits to `.env` are blocked, since only the user edits `.env`; and a shell command that runs `python3` or `python` itself is blocked. Use `uv run python`
+- Between Design and Plan, while the branch's folder has `intent.md` but no `plan.md`, the turn-end check skips the test that traces each requirement to a plan. `npm run check` and CI still run it
 - The `reviewer` subagent has its own hook, in `.claude/agents/reviewer.md`: its shell runs only commands that read
 
 ## Testing
@@ -56,6 +57,9 @@ It takes about 2 minutes. The tests start the app themselves on their own ports 
 A test proves a requirement only if it fails when a person would meet the bug:
 
 - Don't have a test do by hand what the app should do, such as loading a stylesheet or data. If a test needs that to pass, the app is probably missing it: check the app in Chrome before you change the test.
-- Check what the person sees along the way, not only where things end up, and try the edges, such as the gap between two cards or the first frame drawn, not only the middle.
+- Take only the steps the person takes, in their order. A test that clicked the search box before typing hid a lost first letter.
+- Check what the person sees along the way, not only where things end up, and what else is on the screen, such as a tooltip left open. Try the edges, such as the gap between two cards or the first frame drawn, not only the middle.
+- Try what time and failure bring: a cache or a token running out, a service down for a minute, a load that stops partway. Move the clock on rather than finishing inside the window: a test that ran inside PyJWT's five-minute key cache passed, while a short outage would have signed everyone out.
+- When the code relies on how a library, service or tool behaves, such as a default, how long it keeps something or who a role includes, read its docs or source for that case and test it, rather than going by memory or the name. Supabase's anonymous users have the `authenticated` role, and the Playwright MCP server saves a screenshot named without a folder at the repo root.
 
 Update `docs/STATUS.md` when you finish a piece of work

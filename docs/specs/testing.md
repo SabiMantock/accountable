@@ -36,8 +36,9 @@ No rule is switched off, for the whole repo or for a line.
 Hooks run some of them by themselves:
 
 - **Before each commit**, lefthook formats the staged files and stages the result, then runs ESLint and ruff check on them, tsc and ty over everything, and gitleaks on what's staged. No tests, so it takes a few seconds. `npm install` sets it up.
-- **When Claude Code finishes a turn**, `npm run check:quick` runs. If it fails, the turn goes on once with the failed checks' output, and then may end whatever the result.
+- **When Claude Code finishes a turn**, `npm run check:quick` runs. If it fails, the turn goes on once with the failed checks' output, and then may end whatever the result. Between Design and Plan, while the branch's folder in `docs/changes/` has `intent.md` but no `plan.md`, it skips the test that traces every requirement to a plan, since the new requirements have no plan to be traced in yet. `npm run check` and CI never skip it.
 - **When Claude Code is about to edit `.env`**, with a file tool or a shell command that names it, the edit is blocked. A command that hides the name isn't seen.
+- **When Claude Code is about to run Python itself**, with a shell command that starts `python3`, `python` or a path to one, the command is blocked, and Claude is told to use `uv run python`. Quoted text and heredoc bodies don't count, and a command run inside another, such as `bash -c`, isn't seen.
 - **When the reviewer subagent runs a shell command**, the command is blocked unless every part of it only reads (Subagents, below).
 
 **On each push to any branch**, GitHub Actions runs the `check` job in `.github/workflows/ci.yml`. It runs both gitleaks scans first, over the whole history, so a leaked secret fails the run before anything else is installed. Then it installs Node.js 26, the latest uv and the npm packages, and runs `npm run check:quick`. It leaves out the end-to-end tests, which took 5.6 of the 9 minutes of a full run on GitHub's runner, so `npm run check` on a developer's computer is the only place they run, and it has to pass before each merge. The workflow uses no secrets, and its token can only read the repo.

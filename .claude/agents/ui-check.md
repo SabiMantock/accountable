@@ -31,7 +31,7 @@ Check each page in light mode, then pick Dark from the menu under the initials a
 On each page:
 
 1. Go to it, and wait until its data has loaded.
-2. Take a full-page screenshot with `browser_take_screenshot`, giving only a filename: `ui-check-<page>-<mode>.png`, such as `ui-check-dashboard-light.png` or `ui-check-deal-dark.png`. The Playwright MCP server saves it in `.playwright-mcp/`, which git ignores. Don't save screenshots anywhere else.
+2. Take a full-page screenshot with `browser_take_screenshot`, with the folder in its filename: `.playwright-mcp/ui-check-<page>-<mode>.png`, such as `.playwright-mcp/ui-check-dashboard-light.png` or `.playwright-mcp/ui-check-deal-dark.png`. The Playwright MCP server saves a filename without a folder at the repo root, where git would pick it up; `.playwright-mcp/` is ignored. Don't save screenshots anywhere else.
 3. Look at the screenshot, and at the page's snapshot where you need the text, and check:
    - **Brand:** the fonts, the colors, the page background and the panels (rounded, no outline), no border on one edge of a panel and no single line across the top of the page, no heavy gradients, and the tone of the words. Where a screenshot can't settle a font or a color, read it with `browser_evaluate` (`getComputedStyle`) and compare it with the brand and the Colors tables in `docs/specs/visual-design.md`.
    - **Spec:** the page shows what the Design section of its area file describes for it. Dates read like 14 Nov 2026 (UI-2), money shows its currency (UI-3), and labels are short and plain (UI-4).

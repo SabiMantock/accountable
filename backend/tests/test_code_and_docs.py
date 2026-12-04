@@ -2,7 +2,10 @@
 
 import ast
 import json
+import os
 import re
+
+import pytest
 
 from backend.settings import ROOT
 
@@ -42,7 +45,9 @@ def test_no_module_imports_what_it_doesnt_use():
 
 def test_every_spec_requirement_is_traced_in_a_plan():
     """Every requirement ID in the spec (docs/spec.md and the area files in docs/specs/) has a row
-    in the Traceability table of the plan for the change that added it, in docs/changes/<branch name>/plan.md."""
+    in the Traceability table of the plan for the change that added it, in docs/changes/<branch name>/plan.md.
+    Between Design and Plan, the Stop hook sets ACCOUNTABLE_BEFORE_PLAN, since plan.md comes at the next step;
+    npm run check and CI never set it."""
     spec_files = [ROOT / "docs" / "spec.md", *sorted((ROOT / "docs" / "specs").glob("*.md"))]
     spec = "\n".join(path.read_text() for path in spec_files)
     plans = sorted((ROOT / "docs" / "changes").glob("*/plan.md"))
@@ -50,7 +55,10 @@ def test_every_spec_requirement_is_traced_in_a_plan():
     traced = "\n".join(plan.read_text() for plan in plans)
     ids = sorted(set(re.findall(r"\*\*([A-Z0-9]+-[0-9]+)\*\*", spec)))
     assert len(ids) >= 79
-    assert [i for i in ids if f"| {i} |" not in traced] == []
+    untraced = [i for i in ids if f"| {i} |" not in traced]
+    if untraced and os.environ.get("ACCOUNTABLE_BEFORE_PLAN"):
+        pytest.skip(f"plan.md isn't written yet: {len(untraced)} IDs untraced")
+    assert untraced == []
 
 
 def test_every_tool_the_coding_agent_runs_names_its_version():
