@@ -18,6 +18,14 @@ function show(entries: TimelineEntry[], routes: Routes = {}) {
 const call: Activity = activity({ id: 5, description: "Intro call with Ana", occurred_at: at(2, 14, 5) });
 
 describe("what a timeline shows", () => {
+  it("names who logged an activity on its first line, after when, in muted ink (USER-4)", () => {
+    show([activityEntry({ ...call, created_by: { id: 7, name: "Jordan Ellis" } })]);
+    const line = screen.getByText("Call · 2 Nov 2026, 14:05 · Jordan Ellis");
+    // The date's own line, which the stylesheet sets in --ink-muted.
+    expect(line.className).toMatch(/when/);
+    expect(screen.getByText("Intro call with Ana").previousElementSibling).toBe(line);
+  });
+
   it("shows an activity, a stage change and becoming a customer, in the order given", () => {
     const won = { id: 4, name: "Warehouse scanners" };
     show([

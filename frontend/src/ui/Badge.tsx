@@ -39,6 +39,17 @@ export function Badge({
   );
 }
 
+/** A stage's dot alone, ringed for Lost so it shows on a light background. */
+export function StageDot({ stage: key }: { stage: StageKey }) {
+  return (
+    <span
+      className={[styles.dot, key === "lost" ? styles.ring : ""].join(" ")}
+      style={{ background: stage(key).color }}
+      aria-hidden="true"
+    />
+  );
+}
+
 export function StageBadge({ stage: key }: { stage: StageKey }) {
   const s = stage(key);
   return (

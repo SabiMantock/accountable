@@ -36,6 +36,8 @@ export default defineConfig({
       reuseExistingServer: false,
       timeout: 300_000,
       env: {
+        // Local mode, so the tests sign in as the local user and never reach Supabase (RUN-6).
+        ACCOUNTABLE_LOCAL: "1",
         ACCOUNTABLE_DB: E2E_DB,
         ACCOUNTABLE_TEST_MODE: "1",
         ACCOUNTABLE_API_PORT: String(API_PORT),

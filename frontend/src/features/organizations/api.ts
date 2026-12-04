@@ -1,9 +1,10 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { api } from "../../lib/api";
 import type { ContactStatus } from "../../ui/Badge";
+import type { Recorded } from "../auth/api";
 import type { StageKey } from "../deals/stages";
 
-export type OrganizationRow = {
+export type OrganizationRow = Recorded & {
   id: number;
   name: string;
   website: string | null;

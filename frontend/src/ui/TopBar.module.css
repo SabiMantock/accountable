@@ -11,21 +11,6 @@
   border-radius: var(--r-panel);
   background: var(--panel);
 }
-.wordmark {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-}
-.mark {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: var(--sea-green);
-  box-shadow: inset 0 0 0 6px var(--ink);
-}
 .nav {
   flex: 1;
 }
@@ -64,11 +49,10 @@
 .nav a.current:focus-visible {
   outline-color: var(--focus);
 }
-/* The mode toggle and "New deal". The toggle's 40 pixels come out of the empty space beside
-   the sections, so they stay centered where they were before it (MODE-5). */
+/* The search, "New deal" and the initials button. The sections are centered in the space
+   between the wordmark and this group. */
 .actions {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-left: -40px;
 }

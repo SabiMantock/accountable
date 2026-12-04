@@ -54,7 +54,12 @@ async function editDeal(page: Page, id: number, steps: (dialog: Locator) => Prom
 
 test.describe("the deal form", () => {
   test("a stage chosen and then put back", async ({ page, request }) => {
-    const deal = await createDeal(request, { name: "Round trip", stage: "proposal", probability: 55, close_date: thisMonth(1) });
+    const deal = await createDeal(request, {
+      name: "Round trip",
+      stage: "proposal",
+      probability: 55,
+      close_date: thisMonth(1),
+    });
     const shown = await editDeal(page, deal.id, async (dialog) => {
       await dialog.getByLabel("Stage").selectOption("won");
       await dialog.getByLabel("Stage").selectOption("proposal");
@@ -96,8 +101,16 @@ test.describe("the deal form", () => {
   });
 });
 
-test("the organization form: a website changed and set back, an industry changed, notes cleared", async ({ page, request }) => {
-  const org = await createOrganization(request, { name: "Edited Org", website: "https://edited.example", industry: "Retail", notes: "Old notes" });
+test("the organization form: a website changed and set back, an industry changed, notes cleared", async ({
+  page,
+  request,
+}) => {
+  const org = await createOrganization(request, {
+    name: "Edited Org",
+    website: "https://edited.example",
+    industry: "Retail",
+    notes: "Old notes",
+  });
   await page.goto(`/organizations/${org.id}`);
   const dialog = page.getByRole("dialog", { name: "Edit Edited Org" });
   const read = async () => ({
@@ -118,9 +131,16 @@ test("the organization form: a website changed and set back, an industry changed
   expect(await read()).toEqual(shown);
 });
 
-test("the contact form: an email changed and set back, the organization set to None, the status changed", async ({ page, request }) => {
+test("the contact form: an email changed and set back, the organization set to None, the status changed", async ({
+  page,
+  request,
+}) => {
   const org = await createOrganization(request, { name: "Contact Org" });
-  const contact = await createContact(request, { name: "Edited Person", email: "edited@person.example", organization_id: org.id });
+  const contact = await createContact(request, {
+    name: "Edited Person",
+    email: "edited@person.example",
+    organization_id: org.id,
+  });
   await page.goto(`/contacts/${contact.id}`);
   const dialog = page.getByRole("dialog", { name: "Edit Edited Person" });
   const read = async () => ({
@@ -142,10 +162,16 @@ test("the contact form: an email changed and set back, the organization set to N
   expect(shown).toEqual({ email: "edited@person.example", phone: "", organization: "", status: "qualified" });
 });
 
-test("the activity form: the type changed, the time changed and set back, a follow-up added and cleared", async ({ page, request }) => {
+test("the activity form: the type changed, the time changed and set back, a follow-up added and cleared", async ({
+  page,
+  request,
+}) => {
   const contact = await createContact(request, { name: "Timeline Person" });
   await createActivity(request, {
-    contact_id: contact.id, type: "note", description: "Edit me", occurred_at: new Date(`${thisMonth(3)}T09:15:00`).toISOString(),
+    contact_id: contact.id,
+    type: "note",
+    description: "Edit me",
+    occurred_at: new Date(`${thisMonth(3)}T09:15:00`).toISOString(),
   });
   await page.goto(`/contacts/${contact.id}`);
   const form = page.getByRole("form", { name: "Edit activity" });

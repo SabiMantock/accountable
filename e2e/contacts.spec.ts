@@ -24,7 +24,10 @@ test("each name links to its own page", async ({ page, request }) => {
   await page.goto("/contacts");
   for (const pageRows of [rows.slice(0, 25)]) {
     for (const row of pageRows.filter((r) => r.name.localeCompare("Jack", "en") < 0)) {
-      await expect(table(page).getByRole("link", { name: row.name, exact: true })).toHaveAttribute("href", `/contacts/${row.id}`);
+      await expect(table(page).getByRole("link", { name: row.name, exact: true })).toHaveAttribute(
+        "href",
+        `/contacts/${row.id}`,
+      );
     }
   }
   await table(page).getByRole("link", { name: "Ana Ruiz" }).click();
@@ -33,7 +36,8 @@ test("each name links to its own page", async ({ page, request }) => {
 
 test("the status filter: counts, the address, search and a refresh", async ({ page, request }) => {
   const rows = await get<Row[]>(request, "/contacts");
-  const count = (status: string, match = (_r: Row) => true) => rows.filter((r) => (status === "all" || r.status === status) && match(r)).length;
+  const count = (status: string, match = (_r: Row) => true) =>
+    rows.filter((r) => (status === "all" || r.status === status) && match(r)).length;
   await page.goto("/contacts");
   const filter = page.getByRole("group", { name: "Show contacts by status" });
   await expect(filter.getByRole("button", { name: `All ${count("all")}` })).toHaveAttribute("aria-pressed", "true");
@@ -93,17 +97,28 @@ test.describe("with no data", () => {
   });
 });
 
-test("the contact page: organization link, mailto and tel links, and their deals", async ({ page, request, checkPage }) => {
+test("the contact page: organization link, mailto and tel links, and their deals", async ({
+  page,
+  request,
+  checkPage,
+}) => {
   const tom = await get<Row>(request, `/contacts/${(await findByName(request, "contacts", "Tom Becker")).id}`);
   await page.goto(`/contacts/${tom.id}`);
   const header = page.getByRole("region", { name: "Tom Becker" });
   await expect(header).toContainText("Customer");
   await expect(header).toContainText(tom.job_title as string);
-  await expect(header.getByRole("link", { name: "Halden Freight" })).toHaveAttribute("href", `/organizations/${tom.organization_id}`);
+  await expect(header.getByRole("link", { name: "Halden Freight" })).toHaveAttribute(
+    "href",
+    `/organizations/${tom.organization_id}`,
+  );
   await expect(header.getByRole("link", { name: tom.email as string })).toHaveAttribute("href", `mailto:${tom.email}`);
-  await expect(header.getByRole("link", { name: tom.phone as string })).toHaveAttribute("href", `tel:${(tom.phone as string).replace(/-/g, "")}`);
+  await expect(header.getByRole("link", { name: tom.phone as string })).toHaveAttribute(
+    "href",
+    `tel:${(tom.phone as string).replace(/-/g, "")}`,
+  );
   const deals = page.getByRole("region", { name: "Deals" });
-  for (const d of tom.deals as Row[]) await expect(deals.getByRole("link", { name: d.name })).toHaveAttribute("href", `/deals/${d.id}`);
+  for (const d of tom.deals as Row[])
+    await expect(deals.getByRole("link", { name: d.name })).toHaveAttribute("href", `/deals/${d.id}`);
   await checkPage();
 
   const loner = await findByName(request, "contacts", "Mira Solis");

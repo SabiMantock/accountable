@@ -10,8 +10,8 @@ from backend.crm.dashboard import add_months, build_dashboard
 from backend.crm.stages import OPEN_STAGES, USUAL_PROBABILITY
 from backend.crm.tables import ALL_TABLES
 from backend.db import make_engine
-from backend.main import create_tables
-from backend.sample_data import load_sample
+from backend.sample_data import TEAMMATES, load_sample
+from backend.tests.helpers import empty_database
 
 TODAYS = [
     date(2026, 11, 15),
@@ -24,8 +24,7 @@ TODAYS = [
 
 
 def loaded(path: Path, today: date):
-    engine = make_engine(path)
-    create_tables(engine, path)
+    engine = make_engine(empty_database(path))
     with engine.begin() as conn:
         load_sample(conn, today)
     return engine
@@ -40,6 +39,18 @@ def sample(request, tmp_path):
         tables["dashboard"] = build_dashboard(conn, today, datetime.now(UTC))
     engine.dispose()
     return today, tables
+
+
+def test_three_teammates_added_and_last_changed_every_record(sample):
+    """Sample people nobody signs in as, so every record names a teammate (USER-3)."""
+    _today, tables = sample
+    people = tables["users"]
+    assert [(p.name, p.email, p.auth_id) for p in people] == [(name, email, None) for name, email in TEAMMATES]
+    team = {p.id for p in people}
+    for name in ("organizations", "contacts", "deals", "activities"):
+        records = tables[name]
+        assert {r.created_by for r in records} == team, f"each teammate added some {name}"
+        assert all(r.updated_by == r.created_by for r in records), name
 
 
 def test_organizations(sample):

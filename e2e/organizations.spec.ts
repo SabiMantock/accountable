@@ -30,7 +30,9 @@ test("the industry field suggests the industries already in use", async ({ page,
   await page.getByRole("button", { name: "New organization" }).click();
   const industry = page.getByRole("dialog").getByLabel("Industry");
   const listId = await industry.getAttribute("list");
-  const options = await page.locator(`datalist[id="${listId}"] option`).evaluateAll((els) => els.map((e) => (e as HTMLOptionElement).value));
+  const options = await page
+    .locator(`datalist[id="${listId}"] option`)
+    .evaluateAll((els) => els.map((e) => (e as HTMLOptionElement).value));
   expect(options).toEqual(used);
 });
 
@@ -46,14 +48,14 @@ test("search ignores case, and a search made on page 2 goes back to page 1", asy
   await expect(table(page).locator("tbody tr")).toHaveCount(7);
   await expect(page.getByRole("button", { name: "Next" })).toBeDisabled();
 
-  await page.getByLabel("Search organizations").fill("ZETA");
+  await page.getByLabel("Search organizations", { exact: true }).fill("ZETA");
   await expect(page.getByText("1–20 of 20")).toBeVisible();
   // Name, industry and website are all searched: "health" finds Brightwater's industry, Healthcare.
-  await page.getByLabel("Search organizations").fill("health");
+  await page.getByLabel("Search organizations", { exact: true }).fill("health");
   await expect(nameCells(page)).toHaveText(["Brightwater Clinics", "Larkspur Health"]);
-  await page.getByLabel("Search organizations").fill("hospitality");
+  await page.getByLabel("Search organizations", { exact: true }).fill("hospitality");
   await expect(nameCells(page)).toHaveText(["Copperleaf Hotels"]);
-  await page.getByLabel("Search organizations").fill("pinecrest.example");
+  await page.getByLabel("Search organizations", { exact: true }).fill("pinecrest.example");
   await expect(nameCells(page)).toHaveText(["Pinecrest College"]);
 });
 
@@ -76,7 +78,10 @@ test("each column sorts both ways, with empty values last", async ({ page, reque
   await industryHeading.getByRole("button").click();
   await expect(industryHeading).toHaveAttribute("aria-sort", "ascending");
   await expect(nameHeading).not.toHaveAttribute("aria-sort");
-  const withIndustry = rows.filter((r) => r.industry).map((r) => r.industry as string).sort(byText);
+  const withIndustry = rows
+    .filter((r) => r.industry)
+    .map((r) => r.industry as string)
+    .sort(byText);
   const industryCells = table(page).locator("tbody tr td:nth-child(2)");
   await expect(industryCells.first()).toHaveText(withIndustry[0]);
   await expect(nameCells(page).last()).toHaveText("aardvark Blank Co");
@@ -109,7 +114,10 @@ test("each name links to its own page", async ({ page, request }) => {
   const rows = await get<Row[]>(request, "/organizations");
   await page.goto("/organizations");
   for (const row of rows) {
-    await expect(table(page).getByRole("link", { name: row.name, exact: true })).toHaveAttribute("href", `/organizations/${row.id}`);
+    await expect(table(page).getByRole("link", { name: row.name, exact: true })).toHaveAttribute(
+      "href",
+      `/organizations/${row.id}`,
+    );
   }
   await table(page).getByRole("link", { name: "Tidewater Bank" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Tidewater Bank" })).toBeVisible();
@@ -132,10 +140,10 @@ test("edit from the row", async ({ page, checkPage }) => {
 
 test("a search with no results says so, and Clear search brings the rows back", async ({ page }) => {
   await page.goto("/organizations");
-  await page.getByLabel("Search organizations").fill("zzz");
+  await page.getByLabel("Search organizations", { exact: true }).fill("zzz");
   await expect(page.getByText('No organizations match "zzz"')).toBeVisible();
   await page.getByRole("button", { name: "Clear search" }).click();
-  await expect(page.getByLabel("Search organizations")).toHaveValue("");
+  await expect(page.getByLabel("Search organizations", { exact: true })).toHaveValue("");
   await expect(table(page).locator("tbody tr")).toHaveCount(12);
 });
 
@@ -150,8 +158,15 @@ test.describe("with no data", () => {
   });
 });
 
-test("the organization page: facts, notes, website, Edit and Delete, and its contacts and deals", async ({ page, request, checkPage }) => {
-  const org = await get<Row>(request, `/organizations/${(await findByName(request, "organizations", "Northwind Traders")).id}`);
+test("the organization page: facts, notes, website, Edit and Delete, and its contacts and deals", async ({
+  page,
+  request,
+  checkPage,
+}) => {
+  const org = await get<Row>(
+    request,
+    `/organizations/${(await findByName(request, "organizations", "Northwind Traders")).id}`,
+  );
   await page.goto(`/organizations/${org.id}`);
   const header = page.getByRole("region", { name: "Northwind Traders" });
   await expect(header).toContainText("Retail");
@@ -191,5 +206,7 @@ test('"New contact" and "New deal" on the organization page start with it filled
   await dialog.getByLabel("Name").fill("Fenwick press line");
   await dialog.getByLabel("Value").fill("7000");
   await dialog.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByRole("region", { name: "Deals" }).getByRole("link", { name: "Fenwick press line" })).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Deals" }).getByRole("link", { name: "Fenwick press line" }),
+  ).toBeVisible();
 });

@@ -34,6 +34,23 @@ test("every page shows its data within a second of opening (PERF-1)", async ({ p
   }
 });
 
+test("the top bar's search shows its results within half a second of the last key (PERF-2)", async ({ page }) => {
+  const box = page.getByRole("banner").getByRole("combobox", { name: "Search organizations, contacts and deals" });
+  await page.goto("/pipeline");
+  await expect(page.locator("li[data-card-id]").first()).toBeVisible();
+  // Once, so the dev server has prepared the search's modules.
+  await box.fill("Large deal 3");
+  await expect(page.getByRole("option", { name: /^Large deal 3,/ })).toBeVisible();
+
+  await box.fill("");
+  const start = Date.now();
+  await box.fill("Large deal 29");
+  await expect(page.getByRole("option", { name: /^Large deal 29,/ })).toBeVisible();
+  await expect(page.getByText("Deals, 5 of 11")).toBeVisible();
+  const ms = Date.now() - start;
+  expect(ms, `the results took ${ms} ms`).toBeLessThan(500);
+});
+
 test("search, sorting and paging answer at once (PERF-2)", async ({ page }) => {
   await page.goto("/deals");
   await expect(page.getByText("1–25 of 300")).toBeVisible();
@@ -67,17 +84,23 @@ test("dropping a card updates the figures at once (PERF-3)", async ({ page, requ
     await new Promise((r) => setTimeout(r, 2000)); // the server answers slowly
     await route.continue();
   });
-  await page.locator(`li[data-card-id="${deal.id}"]`).getByRole("button", { name: `Actions for ${deal.name}` }).click();
+  await page
+    .locator(`li[data-card-id="${deal.id}"]`)
+    .getByRole("button", { name: `Actions for ${deal.name}` })
+    .click();
   // Timed inside the page, from the click to the new figure on screen.
-  await page.evaluate((target) => {
-    const el = document.querySelector("main header")!;
-    const t: Record<string, number> = {};
-    (window as unknown as { timing: Record<string, number> }).timing = t;
-    document.addEventListener("click", () => (t.click = performance.now()), { capture: true, once: true });
-    new MutationObserver(() => {
-      if (el.textContent!.includes(target)) t.done ??= performance.now();
-    }).observe(el, { subtree: true, characterData: true, childList: true });
-  }, `${open.length - 1} open deals`);
+  await page.evaluate(
+    (target) => {
+      const el = document.querySelector("main header")!;
+      const t: Record<string, number> = {};
+      (window as unknown as { timing: Record<string, number> }).timing = t;
+      document.addEventListener("click", () => (t.click = performance.now()), { capture: true, once: true });
+      new MutationObserver(() => {
+        if (el.textContent!.includes(target)) t.done ??= performance.now();
+      }).observe(el, { subtree: true, characterData: true, childList: true });
+    },
+    `${open.length - 1} open deals`,
+  );
   await page.getByRole("menuitem", { name: "Won" }).click();
   await expect(header).toContainText(`${open.length - 1} open deals`);
   const t = await page.evaluate(() => (window as unknown as { timing: Record<string, number> }).timing);

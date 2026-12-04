@@ -3,9 +3,14 @@ import { createActivity, createContact, createDeal, createOrganization, get, typ
 
 const table = (page: import("@playwright/test").Page) => page.getByRole("table");
 
-test("deleting an organization: the counted message, Cancel focused, and the links kept", async ({ page, request, checkPage }) => {
+test("deleting an organization: the counted message, Cancel focused, and the links kept", async ({
+  page,
+  request,
+  checkPage,
+}) => {
   const org = await createOrganization(request, { name: "Larchmont Mills" });
-  for (const name of ["Ivo Brandt", "Jun Park", "Kemi Ade"]) await createContact(request, { name, organization_id: org.id });
+  for (const name of ["Ivo Brandt", "Jun Park", "Kemi Ade"])
+    await createContact(request, { name, organization_id: org.id });
   for (const name of ["Mill audit", "Mill sensors"]) await createDeal(request, { name, organization_id: org.id });
 
   await page.goto("/organizations");
@@ -46,7 +51,9 @@ test("deleting a contact: deals kept without a contact, their activities counted
   await page.getByLabel("Search contacts").fill("Lotte");
   await page.getByRole("button", { name: "Delete Lotte Brink" }).click();
   const dialog = page.getByRole("alertdialog", { name: "Delete Lotte Brink?" });
-  await expect(dialog).toContainText("2 deals will be kept without a contact. 5 activities logged on this contact will be deleted.");
+  await expect(dialog).toContainText(
+    "2 deals will be kept without a contact. 5 activities logged on this contact will be deleted.",
+  );
   await dialog.getByRole("button", { name: "Delete" }).click();
   await expect(page.getByText('No contacts match "Lotte"')).toBeVisible();
 

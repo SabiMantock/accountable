@@ -21,6 +21,7 @@ import { Timeline } from "../activities/Timeline";
 import { DealList } from "../deals/DealList";
 import { contactDeleteImpact, useContact, useContactTimeline, useDeleteContact, type Contact } from "./api";
 import { ContactFormDialog } from "./ContactForm";
+import { addedBy } from "../users/people";
 
 export function ContactPage() {
   const id = useRecordId();
@@ -75,6 +76,7 @@ function ContactView({ contact, timeline }: { contact: Contact; timeline: Timeli
               <NotSet />
             ),
           },
+          { label: "Added by", value: addedBy(contact) },
         ]}
         actions={
           <>

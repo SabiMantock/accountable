@@ -1,12 +1,21 @@
 // One of each record, as the backend sends it. Pass what differs.
 import type { Activity, TimelineEntry } from "../features/activities/api";
+import type { Recorded } from "../features/auth/api";
 import type { Contact, ContactRow } from "../features/contacts/api";
 import type { Dashboard } from "../features/dashboard/api";
 import type { Deal, DealRow } from "../features/deals/api";
 import type { Organization, OrganizationRow } from "../features/organizations/api";
 
+/** Who added each record and when: a teammate, at 15:30 on 14 Nov 2026 local time. */
+export function recorded(extra: Partial<Recorded> = {}): Recorded {
+  const anaRuiz = { id: 4, name: "Ana Ruiz" };
+  const at = new Date(2026, 10, 14, 15, 30).toISOString();
+  return { created_at: at, updated_at: at, created_by: anaRuiz, updated_by: anaRuiz, ...extra };
+}
+
 export function organizationRow(extra: Partial<OrganizationRow> = {}): OrganizationRow {
   return {
+    ...recorded(),
     id: 1,
     name: "Northwind Traders",
     website: "https://northwind.example",
@@ -25,6 +34,7 @@ export function organization(extra: Partial<Organization> = {}): Organization {
 
 export function contactRow(extra: Partial<ContactRow> = {}): ContactRow {
   return {
+    ...recorded(),
     id: 1,
     name: "Ana Ruiz",
     email: "ana.ruiz@northwind.example",
@@ -43,6 +53,7 @@ export function contact(extra: Partial<Contact> = {}): Contact {
 
 export function dealRow(extra: Partial<DealRow> = {}): DealRow {
   return {
+    ...recorded(),
     id: 1,
     name: "Warehouse scanners",
     organization_id: 1,
@@ -75,6 +86,7 @@ export function deal(extra: Partial<Deal> = {}): Deal {
 
 export function activity(extra: Partial<Activity> = {}): Activity {
   return {
+    ...recorded(),
     id: 1,
     type: "call",
     contact_id: 1,

@@ -6,10 +6,12 @@ from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel
 from sqlalchemy import Connection, delete, func, select, update
 
+from backend.auth import CurrentUser
 from backend.crm import organizations as orgs
 from backend.crm.tables import STATUS_KEYS, activities, contacts, deals, organizations
 from backend.db import Conn, add_row
 from backend.fields import NOT_SENT, Email, FieldErrors, Name, OptionalId, RecordId, ShortText, could_be_an_id, one_of
+from backend.users import by, nest_who, with_who
 
 router = APIRouter(prefix="/contacts")
 
@@ -47,16 +49,17 @@ def check_organization(conn: Connection, changes: dict) -> None:
 
 
 def _listing():
-    return select(contacts, organizations.c.name.label("organization_name")).outerjoin(
+    listing = select(contacts, organizations.c.name.label("organization_name")).outerjoin(
         organizations, organizations.c.id == contacts.c.organization_id
     )
+    return with_who(listing, contacts)
 
 
 def get_one(conn: Connection, contact_id: int) -> dict:
     row = conn.execute(_listing().where(contacts.c.id == contact_id)).first()
     if row is None:
         raise HTTPException(404, "This contact doesn't exist")
-    result = dict(row._mapping)
+    result = nest_who(dict(row._mapping))
     result["organization"] = (
         {"id": result["organization_id"], "name": result["organization_name"]}
         if result["organization_id"] is not None
@@ -86,14 +89,14 @@ def get_one(conn: Connection, contact_id: int) -> dict:
 @router.get("")
 def list_contacts(conn: Conn) -> list[dict]:
     rows = conn.execute(_listing().order_by(func.lower(contacts.c.name), contacts.c.id))
-    return [dict(r._mapping) for r in rows]
+    return [nest_who(dict(r._mapping)) for r in rows]
 
 
 @router.post("", status_code=201)
-def create_contact(body: ContactCreate, conn: Conn) -> dict:
+def create_contact(body: ContactCreate, conn: Conn, user: CurrentUser) -> dict:
     values = body.model_dump()
     check_organization(conn, values)
-    new_id = add_row(conn, contacts, **values)
+    new_id = add_row(conn, contacts, **values, **by(user))
     return get_one(conn, new_id)
 
 
@@ -103,13 +106,13 @@ def read_contact(contact_id: RecordId, conn: Conn) -> dict:
 
 
 @router.patch("/{contact_id}")
-def patch_contact(contact_id: RecordId, body: ContactPatch, conn: Conn) -> dict:
+def patch_contact(contact_id: RecordId, body: ContactPatch, conn: Conn, user: CurrentUser) -> dict:
     if not exists(conn, contact_id):
         raise HTTPException(404, "This contact doesn't exist")
     changes = body.model_dump(exclude_unset=True)
     check_organization(conn, changes)
     if changes:
-        conn.execute(update(contacts).where(contacts.c.id == contact_id).values(**changes))
+        conn.execute(update(contacts).where(contacts.c.id == contact_id).values(**changes, updated_by=user.id))
     return get_one(conn, contact_id)
 
 

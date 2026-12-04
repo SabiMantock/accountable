@@ -15,14 +15,18 @@ test("six columns with the right figures, and the open totals above", async ({ p
     const region = laneRegion(page, stage);
     await expect(region.getByLabel(`${inStage.length} deals`)).toBeVisible();
     await expect(region).toContainText(money(inStage.reduce((a, d) => a + d.value, 0)));
-    await expect(region).toContainText(`${money(inStage.reduce((a, d) => a + (d.value * d.probability) / 100, 0))} expected`);
+    await expect(region).toContainText(
+      `${money(inStage.reduce((a, d) => a + (d.value * d.probability) / 100, 0))} expected`,
+    );
     await expect(lane(page, stage).locator(":scope > li")).toHaveCount(inStage.length);
   }
   const open = deals.filter((d) => OPEN.includes(d.stage));
   const header = page.locator("header", { has: page.getByRole("heading", { name: "Pipeline" }) });
   await expect(header).toContainText(`${open.length} open deals`);
   await expect(header).toContainText(`${money(open.reduce((a, d) => a + d.value, 0))} total value`);
-  await expect(header).toContainText(`${money(open.reduce((a, d) => a + (d.value * d.probability) / 100, 0))} expected revenue`);
+  await expect(header).toContainText(
+    `${money(open.reduce((a, d) => a + (d.value * d.probability) / 100, 0))} expected revenue`,
+  );
   await expect(page.getByRole("img", { name: /^Open value by stage: New \$/ })).toBeVisible();
   await checkPage();
 });
@@ -55,7 +59,10 @@ test("late cards stand out", async ({ page, request }) => {
   for (const d of late) await expect(card(page, d.name).getByText("Late", { exact: true })).toBeVisible();
 });
 
-test("drag to the middle of another column: stage and probability change, and the place survives a reload", async ({ page, request }) => {
+test("drag to the middle of another column: stage and probability change, and the place survives a reload", async ({
+  page,
+  request,
+}) => {
   await page.goto("/pipeline");
   const before = await laneNames(page, "Negotiation");
   await drag(page, card(page, "Library system"), card(page, before[0]), "below");
@@ -175,10 +182,12 @@ test.describe("every way a mouse drag can end", () => {
     const expected = [won[0], won[1], proposal[0], ...won.slice(2)];
     await expect.poll(() => laneNames(page, "Won")).toEqual(expected);
     await page.mouse.up();
-    await expect.poll(async () => {
-      const saved = await findByName(request, "deals", proposal[0]);
-      return [saved.stage, saved.position];
-    }).toEqual(["won", 2]);
+    await expect
+      .poll(async () => {
+        const saved = await findByName(request, "deals", proposal[0]);
+        return [saved.stage, saved.position];
+      })
+      .toEqual(["won", 2]);
     await page.reload();
     expect(await laneNames(page, "Won")).toEqual(expected);
   });
@@ -193,15 +202,20 @@ test.describe("every way a mouse drag can end", () => {
     await expect.poll(() => laneNames(page, "Won")).toEqual(expected);
     expect(await tintedLanes(page)).toEqual(["Won"]);
     await page.mouse.up();
-    await expect.poll(async () => {
-      const saved = await findByName(request, "deals", proposal[0]);
-      return [saved.stage, saved.position];
-    }).toEqual(["won", 0]);
+    await expect
+      .poll(async () => {
+        const saved = await findByName(request, "deals", proposal[0]);
+        return [saved.stage, saved.position];
+      })
+      .toEqual(["won", 0]);
     await page.reload();
     expect(await laneNames(page, "Won")).toEqual(expected);
   });
 
-  test("let go on the heading of a lane scrolled down: the card lands above the first card in view", async ({ page, request }) => {
+  test("let go on the heading of a lane scrolled down: the card lands above the first card in view", async ({
+    page,
+    request,
+  }) => {
     await page.goto("/pipeline");
     const proposal = await laneNames(page, "Proposal");
     const won = await laneNames(page, "Won");
@@ -222,10 +236,12 @@ test.describe("every way a mouse drag can end", () => {
     const moving = await findByName(request, "deals", proposal[0]);
     await expect(page.locator(`li[data-card-id="${moving.id}"]`)).toBeInViewport();
     await page.mouse.up();
-    await expect.poll(async () => {
-      const saved = await findByName(request, "deals", proposal[0]);
-      return [saved.stage, saved.position];
-    }).toEqual(["won", 3]);
+    await expect
+      .poll(async () => {
+        const saved = await findByName(request, "deals", proposal[0]);
+        return [saved.stage, saved.position];
+      })
+      .toEqual(["won", 3]);
   });
 });
 
@@ -311,9 +327,17 @@ test('"Add deal" in a column starts at that stage and lands at the top', async (
   await expect.poll(async () => (await laneNames(page, "Proposal"))[0]).toBe("Straight into Proposal");
 });
 
-test("moving to Won sets today's date and makes the contact a customer, shown in their timeline", async ({ page, request }) => {
+test("moving to Won sets today's date and makes the contact a customer, shown in their timeline", async ({
+  page,
+  request,
+}) => {
   const contact = await createContact(request, { name: "Xander Lead", status: "lead" });
-  await createDeal(request, { name: "Xander's first order", stage: "negotiation", contact_id: contact.id, close_date: "2027-03-01" });
+  await createDeal(request, {
+    name: "Xander's first order",
+    stage: "negotiation",
+    contact_id: contact.id,
+    close_date: "2027-03-01",
+  });
   await page.goto("/pipeline");
   await drag(page, card(page, "Xander's first order"), laneRegion(page, "Won"));
   await expect(card(page, "Xander's first order")).toContainText(day(new Date()));
@@ -333,7 +357,9 @@ test("each lane scrolls on its own, and the page doesn't", async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight)).toBe(true);
 });
 
-test("at 1440 pixels all six columns fit; at 1280 the board scrolls sideways and the page doesn't", async ({ page }) => {
+test("at 1440 pixels all six columns fit; at 1280 the board scrolls sideways and the page doesn't", async ({
+  page,
+}) => {
   const board = () => page.getByTestId("board");
   await page.goto("/pipeline");
   expect(await board().evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);

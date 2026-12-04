@@ -10,7 +10,10 @@ async function expectVisibleFocus(page: Page) {
     if (!el || el === document.body) return { ok: false, what: "nothing has focus" };
     if (el.matches("input[type=radio]")) el = el.nextElementSibling as HTMLElement;
     const style = getComputedStyle(el);
-    return { ok: style.outlineStyle !== "none" && parseFloat(style.outlineWidth) >= 2, what: el.outerHTML.slice(0, 120) };
+    return {
+      ok: style.outlineStyle !== "none" && parseFloat(style.outlineWidth) >= 2,
+      what: el.outerHTML.slice(0, 120),
+    };
   });
   expect(ring.ok, `no visible focus on ${ring.what}`).toBe(true);
 }
@@ -68,7 +71,10 @@ test("add an organization, a contact and a deal with the keyboard only", async (
   expect((await findByName(request, "deals", "Keyboard deal")).value).toBe(7500);
 });
 
-test("log an activity, mark a follow-up done, and delete with the confirmation, by keyboard", async ({ page, request }) => {
+test("log an activity, mark a follow-up done, and delete with the confirmation, by keyboard", async ({
+  page,
+  request,
+}) => {
   const contact = await findByName(request, "contacts", "Grace Okafor");
   await page.goto(`/contacts/${contact.id}`);
   const form = page.getByRole("form", { name: "Log activity" });
@@ -80,7 +86,9 @@ test("log an activity, mark a follow-up done, and delete with the confirmation, 
   await page.keyboard.type("Called from the keyboard");
   await tabTo(page, form.getByRole("button", { name: "Log activity" }));
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("region", { name: "Timeline" }).getByRole("listitem").first()).toContainText("Called from the keyboard");
+  await expect(page.getByRole("region", { name: "Timeline" }).getByRole("listitem").first()).toContainText(
+    "Called from the keyboard",
+  );
 
   await page.goto("/");
   const first = (await get(request, "/dashboard")).follow_ups[0];
@@ -119,7 +127,7 @@ test("change a stage from a card's menu, by keyboard", async ({ page, request })
 test("dialogs keep focus inside, close with Escape and give focus back", async ({ page }) => {
   await page.goto("/organizations");
   const edit = page.getByRole("button", { name: "Edit Northwind Traders" });
-  await tabTo(page, page.getByLabel("Search organizations"));
+  await tabTo(page, page.getByLabel("Search organizations", { exact: true }));
   await tabTo(page, edit);
   await page.keyboard.press("Enter");
   const dialog = page.getByRole("dialog", { name: "Edit Northwind Traders" });

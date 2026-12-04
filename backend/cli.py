@@ -5,6 +5,9 @@
 
 Each says what it will do and asks for `yes`. Any other answer changes nothing.
 The whole replacement is one transaction, so it works while the app is running.
+Both work on the local file only, never on the team's data, whatever the environment
+says (RUN-5, RUN-7). Clearing deletes the people too: the local user comes back at the
+next sign-in.
 """
 
 import argparse
@@ -12,8 +15,7 @@ import sys
 from datetime import date
 
 from backend import sample_data, settings
-from backend.db import make_engine
-from backend.main import create_tables
+from backend.db import make_engine, upgrade, writing
 
 WHAT_IT_DOES = {
     "seed": "This replaces all of Accountable's data with fresh sample data.\n"
@@ -39,10 +41,11 @@ def run(command: str) -> int:
         print("Cancelled. Nothing was changed.")
         return 0
 
+    path.parent.mkdir(parents=True, exist_ok=True)
     engine = make_engine(path)
     try:
-        create_tables(engine, path)
-        with engine.begin() as conn:
+        upgrade(engine)
+        with writing(engine) as conn:
             sample_data.clear_all(conn)
             if command == "seed":
                 sample_data.load_sample(conn, date.today())

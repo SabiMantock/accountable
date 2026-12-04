@@ -1,4 +1,4 @@
-"""Sample data, the large set for the speed tests, and clearing everything.
+"""Sample data, the large set for the speed tests, and clearing everything, people included.
 
 The seed and clear commands, startup and the test reset route all use these
 three functions. Sample data comes from a fixed seed and is dated from `today`,
@@ -21,16 +21,38 @@ from backend.crm.tables import (
     deals,
     organizations,
     stage_changes,
+    users,
 )
 from backend.db import add_row
 
 SEED = 2026
 OPEN_PATH = ["new", "qualified", "proposal", "negotiation"]
 
+# Made-up teammates, who added and last changed the sample records. They have no sign-in,
+# so nobody can sign in as them.
+TEAMMATES = [
+    ("Jordan Ellis", "jordan.ellis@team.example"),
+    ("Nina Castro", "nina.castro@team.example"),
+    ("Theo Marchetti", "theo.marchetti@team.example"),
+]
+
 
 def clear_all(conn: Connection) -> None:
     for table in ALL_TABLES:
         conn.execute(delete(table))
+
+
+def _load_teammates(conn: Connection, created: datetime) -> list[int]:
+    return [
+        add_row(conn, users, name=name, email=email, created_at=created, updated_at=created)
+        for name, email in TEAMMATES
+    ]
+
+
+def by(team: list[int], i: int) -> dict[str, int]:
+    """The teammate who added and last changed the `i`th record of its kind. Taken in turn,
+    not from the random generator, so the rest of the data stays as it was."""
+    return {"created_by": team[i % len(team)], "updated_by": team[i % len(team)]}
 
 
 def at(day: date, hour: int, minute: int = 0) -> datetime:
@@ -290,7 +312,7 @@ class LoadedDeal:
     won_at: datetime | None
 
 
-def _load_organizations(conn: Connection, created: datetime) -> dict[str, int]:
+def _load_organizations(conn: Connection, created: datetime, team: list[int]) -> dict[str, int]:
     return {
         name: add_row(
             conn,
@@ -301,12 +323,15 @@ def _load_organizations(conn: Connection, created: datetime) -> dict[str, int]:
             notes=notes,
             created_at=created,
             updated_at=created,
+            **by(team, i),
         )
-        for name, industry, website, notes in ORGANIZATIONS
+        for i, (name, industry, website, notes) in enumerate(ORGANIZATIONS)
     }
 
 
-def _load_contacts(conn: Connection, rng: random.Random, created: datetime, org_ids: dict[str, int]) -> dict[str, int]:
+def _load_contacts(
+    conn: Connection, rng: random.Random, created: datetime, org_ids: dict[str, int], team: list[int]
+) -> dict[str, int]:
     domains = {name: website for name, _i, website, _n in ORGANIZATIONS}
     contact_ids = {}
     for i, (name, org, title, status) in enumerate(CONTACTS):
@@ -323,6 +348,7 @@ def _load_contacts(conn: Connection, rng: random.Random, created: datetime, org_
             status=status,
             created_at=created,
             updated_at=created,
+            **by(team, i),
         )
     return contact_ids
 
@@ -365,6 +391,7 @@ def _load_deal(
     position: int,
     organization_id: int | None,
     contact_id: int | None,
+    who: dict[str, int],
 ) -> LoadedDeal:
     close_date = _close_date(deal, today)
     steps = list(pairwise(_path(deal)))
@@ -391,6 +418,7 @@ def _load_deal(
         position=position,
         created_at=created_at,
         updated_at=created_at,
+        **who,
     )
     changed_at = _load_stage_changes(conn, rng, today, deal_id, steps, days, created_at)
     return LoadedDeal(
@@ -404,14 +432,21 @@ def _load_deal(
 
 
 def _load_deals(
-    conn: Connection, rng: random.Random, today: date, org_ids: dict[str, int], contact_ids: dict[str, int]
+    conn: Connection,
+    rng: random.Random,
+    today: date,
+    org_ids: dict[str, int],
+    contact_ids: dict[str, int],
+    team: list[int],
 ) -> list[LoadedDeal]:
     positions = dict.fromkeys(STAGE_ORDER, 0)
     loaded = []
-    for deal in DEALS:
+    for i, deal in enumerate(DEALS):
         organization_id = org_ids[deal.organization] if deal.organization else None
         contact_id = contact_ids[deal.contact] if deal.contact else None
-        loaded.append(_load_deal(conn, rng, today, deal, positions[deal.stage], organization_id, contact_id))
+        loaded.append(
+            _load_deal(conn, rng, today, deal, positions[deal.stage], organization_id, contact_id, by(team, i))
+        )
         positions[deal.stage] += 1
     return loaded
 
@@ -437,7 +472,12 @@ def _load_became_customer(conn: Connection, loaded: list[LoadedDeal]) -> None:
 
 
 def _load_activities(
-    conn: Connection, rng: random.Random, today: date, contact_ids: dict[str, int], loaded: list[LoadedDeal]
+    conn: Connection,
+    rng: random.Random,
+    today: date,
+    contact_ids: dict[str, int],
+    loaded: list[LoadedDeal],
+    team: list[int],
 ) -> None:
     deal_ids = {deal.name: deal.id for deal in loaded}
     first_names = {contact_id: name.split(" ")[0] for name, contact_id in contact_ids.items()}
@@ -455,6 +495,7 @@ def _load_activities(
                 "done": done,
                 "created_at": occurred,
                 "updated_at": occurred,
+                **by(team, len(rows)),
             }
         )
 
@@ -505,17 +546,19 @@ def load_sample(conn: Connection, today: date) -> None:
     # Everything draws from the one generator, so the order here decides the data.
     rng = random.Random(SEED)
     created = at(today - timedelta(days=500), 9)
-    org_ids = _load_organizations(conn, created)
-    contact_ids = _load_contacts(conn, rng, created, org_ids)
-    loaded = _load_deals(conn, rng, today, org_ids, contact_ids)
+    team = _load_teammates(conn, created)
+    org_ids = _load_organizations(conn, created, team)
+    contact_ids = _load_contacts(conn, rng, created, org_ids, team)
+    loaded = _load_deals(conn, rng, today, org_ids, contact_ids, team)
     _load_became_customer(conn, loaded)
-    _load_activities(conn, rng, today, contact_ids, loaded)
+    _load_activities(conn, rng, today, contact_ids, loaded, team)
 
 
 def load_large(conn: Connection, today: date) -> None:
     """300 organizations, 300 contacts, 300 deals and 2,000 activities, for the speed tests."""
     rng = random.Random(SEED + 1)
     created = at(today - timedelta(days=400), 9)
+    team = _load_teammates(conn, created)
     industries = [
         "Software",
         "Manufacturing",
@@ -577,6 +620,7 @@ def load_large(conn: Connection, today: date) -> None:
                 "notes": "Large test set." if i % 2 else None,
                 "created_at": created,
                 "updated_at": created,
+                **by(team, i),
             }
         )
     conn.execute(insert(organizations), org_rows)
@@ -597,6 +641,7 @@ def load_large(conn: Connection, today: date) -> None:
                 "status": rng.choice(["lead", "qualified", "customer"]),
                 "created_at": created,
                 "updated_at": created,
+                **by(team, i),
             }
         )
     conn.execute(insert(contacts), contact_rows)
@@ -622,6 +667,7 @@ def load_large(conn: Connection, today: date) -> None:
                 "position": positions[stage],
                 "created_at": created,
                 "updated_at": created,
+                **by(team, i),
             }
         )
         positions[stage] += 1
@@ -663,6 +709,7 @@ def load_large(conn: Connection, today: date) -> None:
                 "done": False,
                 "created_at": occurred,
                 "updated_at": occurred,
+                **by(team, i),
             }
         )
     conn.execute(insert(activities), activity_rows)

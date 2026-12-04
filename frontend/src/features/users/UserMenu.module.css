@@ -1,0 +1,42 @@
+/* The initials button and its menu (users.md, The screens). The panel, items and dividers
+   are ui/Menu.module.css. */
+.trigger {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--marigold);
+  color: var(--midnight);
+  font-size: 13px;
+  font-weight: 600;
+}
+.trigger:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.menu {
+  width: 240px;
+}
+.who {
+  padding: 8px 10px 6px;
+}
+.name,
+.email {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.name {
+  color: var(--ink);
+  font-weight: 700;
+}
+.email {
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+.tick {
+  display: flex;
+  margin-left: auto;
+}

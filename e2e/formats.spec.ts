@@ -11,7 +11,16 @@ test("dates, times and money read the same way everywhere, with no exclamation m
   const org = await findByName(request, "organizations", "Northwind Traders");
   const contact = await findByName(request, "contacts", "Tom Becker");
   const deal = await findByName(request, "deals", "Depot cameras");
-  const pages = ["/", "/organizations", `/organizations/${org.id}`, "/contacts", `/contacts/${contact.id}`, "/deals", `/deals/${deal.id}`, "/pipeline"];
+  const pages = [
+    "/",
+    "/organizations",
+    `/organizations/${org.id}`,
+    "/contacts",
+    `/contacts/${contact.id}`,
+    "/deals",
+    `/deals/${deal.id}`,
+    "/pipeline",
+  ];
 
   for (const path of pages) {
     await page.goto(path);

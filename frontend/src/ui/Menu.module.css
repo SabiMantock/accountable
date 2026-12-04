@@ -1,0 +1,52 @@
+/* A dropdown menu's panel, labels, items and dividers, as on a pipeline card and under the
+   initials button. The width is set where it's used. */
+.menu {
+  z-index: 50;
+  padding: 6px;
+  border-radius: var(--r-card);
+  background: var(--raised);
+  box-shadow: var(--shadow-float);
+  animation: pop var(--motion) ease-out;
+}
+.label {
+  padding: 6px 10px 4px;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+.item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 6px;
+  outline: none;
+  cursor: pointer;
+}
+.item[data-highlighted] {
+  background: var(--page);
+}
+.item:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.item svg {
+  width: 16px;
+  height: 16px;
+  color: var(--ink-muted);
+}
+.separator {
+  height: 1px;
+  margin: 6px 4px;
+  background: var(--rule);
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

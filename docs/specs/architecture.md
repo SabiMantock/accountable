@@ -55,7 +55,8 @@ frontend/           React 19, Vite 8 and TypeScript 7
   dist/             the built frontend, for the built app (git ignores it)
 backend/            FastAPI app on Python 3.12: settings, database, sign-in, people, field
                     rules, sample data, the seed and clear command
-  crm/              the CRM: one module per resource, search, the stage rules and the tables
+  crm/              the CRM: one module per resource, search, the stage rules, the tables, and
+                    routes.py, which gathers every module's routes
   migrations/       Alembic migrations, for SQLite and Postgres both
 backend/tests/      pytest
 e2e/                Playwright Test
@@ -65,7 +66,7 @@ pyproject.toml, uv.lock
 
 #### How the code is organized
 
-- **Backend, by business area.** `backend/crm/` holds the CRM. Each resource (organizations, contacts, deals, activities, the dashboard and search) is one module with its Pydantic models, its queries and its routes. `crm/stages.py` holds the stage rules, since the create, edit and move routes all use them, and `crm/tables.py` holds the whole schema. `backend/auth.py` holds the sign-in check and `backend/users.py` the people and `/api/me`. ERP will go in `backend/erp/` beside the CRM, sharing `db.py`, `settings.py`, `fields.py` and `auth.py`.
+- **Backend, by business area.** `backend/crm/` holds the CRM. Each resource (organizations, contacts, deals, activities, the dashboard and search) is one module with its Pydantic models, its queries and its routes, and `crm/routes.py` gathers their routers into one. `crm/stages.py` holds the stage rules, since the create, edit and move routes all use them, and `crm/tables.py` holds the whole schema. `backend/auth.py` holds the sign-in check and `backend/users.py` the people and `/api/me`. ERP will go in `backend/erp/` beside the CRM, sharing `db.py`, `settings.py`, `fields.py` and `auth.py`.
 - **Frontend, by feature.** A feature can use `ui/`, `lib/` and another feature's `api.ts`; the pipeline reads deals through `features/deals/api.ts`. A new area is a new folder and a line in `routes.tsx`.
 - **Two databases, one code.** The same queries run on SQLite and Postgres. SQL that only one of them understands, such as SQLite's pragmas and Postgres's advisory lock, lives only in `backend/db.py` and the migrations. Every table is on one SQLAlchemy MetaData, every route takes its connection through `Conn` in `backend/db.py`, and the person through `CurrentUser` in `backend/auth.py`.
 - **Kept out:** repository or service layers, base classes for create, read, update and delete, generic resource factories, a dependency injection framework, and a state library beside TanStack Query.
@@ -91,7 +92,7 @@ pyproject.toml, uv.lock
 |---|---|---|
 | `ACCOUNTABLE_LOCAL` | Off | `1` is local mode (RUN-7): the SQLite file and the local user. `npm run dev`, the tests and `npm run seed` and `clear` set it. Off, the backend is the built app and needs the three settings below |
 | `ACCOUNTABLE_DB` | `data/accountable.db` | Local mode's database file. The tests set it to a file in a temporary folder |
-| `ACCOUNTABLE_TEST_MODE` | Off | `1` adds the test-only reset route |
+| `ACCOUNTABLE_TEST_MODE` | Off | `1` adds the test-only reset route, in local mode only: the built app never has it, since it wipes the data |
 | `ACCOUNTABLE_API_PORT`, `ACCOUNTABLE_WEB_PORT` | 8000, 5173 | The backend's and Vite's ports, so the tests can run beside a running app |
 | `BROWSER` | Chrome when it's found | The browser `npm run dev` opens. A value already set, such as `none`, is left alone |
 | `DATABASE_URL` | None | The built app's database: the Supabase session pooler's connection string (decision 35). Local mode ignores it |

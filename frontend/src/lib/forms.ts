@@ -14,6 +14,11 @@ export const check = {
     if (!text.trim()) return "Enter a name";
     return text.trim().length <= 200 || tooLong(200);
   },
+  /** A person's own name (USER-1). */
+  personName: (text: string) => {
+    if (!text.trim()) return "Enter your name";
+    return text.trim().length <= 100 || tooLong(100);
+  },
   text: (max: number) => (text: string) => text.trim().length <= max || tooLong(max),
   description: (text: string) => {
     if (!text.trim()) return "Enter a description";

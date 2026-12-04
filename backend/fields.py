@@ -46,7 +46,7 @@ class FieldErrors(Exception):
         self.errors = errors
 
 
-def _error(message: str) -> PydanticCustomError:
+def field_error(message: str) -> PydanticCustomError:
     return PydanticCustomError("invalid", "{message}", {"message": message})
 
 
@@ -56,10 +56,10 @@ def _limit(max_length: int) -> str:
 
 def _name(value: Any) -> str:
     if not isinstance(value, str) or not value.strip():
-        raise _error("Enter a name")
+        raise field_error("Enter a name")
     value = value.strip()
     if len(value) > NAME_MAX:
-        raise _error(_limit(NAME_MAX))
+        raise field_error(_limit(NAME_MAX))
     return value
 
 
@@ -68,12 +68,12 @@ def _optional_text(max_length: int):
         if value is None:
             return None
         if not isinstance(value, str):
-            raise _error("Enter text")
+            raise field_error("Enter text")
         value = value.strip()
         if not value:
             return None
         if len(value) > max_length:
-            raise _error(_limit(max_length))
+            raise field_error(_limit(max_length))
         return value
 
     return PlainValidator(validate, json_schema_input_type=str | None)
@@ -81,10 +81,10 @@ def _optional_text(max_length: int):
 
 def _description(value: Any) -> str:
     if not isinstance(value, str) or not value.strip():
-        raise _error("Enter a description")
+        raise field_error("Enter a description")
     value = value.strip()
     if len(value) > LONG_TEXT_MAX:
-        raise _error(_limit(LONG_TEXT_MAX))
+        raise field_error(_limit(LONG_TEXT_MAX))
     return value
 
 
@@ -94,7 +94,7 @@ _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s.]+$")
 def _email(value: Any) -> str | None:
     value = _optional_text(SHORT_TEXT_MAX).func(value)
     if value is not None and not _EMAIL.match(value):
-        raise _error("Enter an email address like name@example.com")
+        raise field_error("Enter an email address like name@example.com")
     return value
 
 
@@ -108,28 +108,28 @@ def _website(value: Any) -> str | None:
     if not re.match(r"^https?://", value, re.IGNORECASE):
         value = "https://" + value
     if not _WEBSITE.match(value):
-        raise _error("Enter a website like northwind.com")
+        raise field_error("Enter a website like northwind.com")
     return value
 
 
 def _whole_number(value: Any, message: str) -> int:
     if isinstance(value, bool):
-        raise _error(message)
+        raise field_error(message)
     if isinstance(value, float) and value.is_integer():
         value = int(value)
     if not isinstance(value, int):
-        raise _error(message)
+        raise field_error(message)
     return value
 
 
 def _money(value: Any) -> int:
     if value is None:
-        raise _error("Enter a value")
+        raise field_error("Enter a value")
     number = _whole_number(value, "Enter a whole number of dollars")
     if number < 0:
-        raise _error("Enter a value of $0 or more")
+        raise field_error("Enter a value of $0 or more")
     if number > MONEY_MAX:
-        raise _error(f"Enter a value of ${MONEY_MAX:,} or less")
+        raise field_error(f"Enter a value of ${MONEY_MAX:,} or less")
     return number
 
 
@@ -137,7 +137,7 @@ def _probability(value: Any) -> int:
     message = "Enter a whole number from 0 to 100"
     number = _whole_number(value, message)
     if not 0 <= number <= 100:
-        raise _error(message)
+        raise field_error(message)
     return number
 
 
@@ -151,7 +151,7 @@ def _optional_date(value: Any) -> date | None:
             return date.fromisoformat(value)
         except ValueError:
             pass
-    raise _error("Enter a date")
+    raise field_error("Enter a date")
 
 
 def _when(value: Any) -> datetime:
@@ -161,9 +161,9 @@ def _when(value: Any) -> datetime:
         try:
             moment = datetime.fromisoformat(value)
         except ValueError:
-            raise _error("Enter a date and time") from None
+            raise field_error("Enter a date and time") from None
     else:
-        raise _error("Enter a date and time")
+        raise field_error("Enter a date and time")
     if moment.tzinfo is None:
         moment = moment.replace(tzinfo=UTC)
     return moment.astimezone(UTC)
@@ -179,14 +179,14 @@ def _optional_id(value: Any) -> int | None:
     if value is None:
         return None
     if isinstance(value, bool) or not isinstance(value, int):
-        raise _error("Choose from the list")
+        raise field_error("Choose from the list")
     return value
 
 
 def one_of(values: tuple[str, ...], message: str):
     def validate(value: Any) -> str:
         if value not in values:
-            raise _error(message)
+            raise field_error(message)
         return value
 
     return PlainValidator(validate, json_schema_input_type=str)

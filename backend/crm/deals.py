@@ -7,12 +7,14 @@ from pydantic import BaseModel, PlainValidator
 from pydantic_core import PydanticCustomError
 from sqlalchemy import Connection, delete, func, select
 
+from backend.auth import CurrentUser
 from backend.crm import contacts as people
 from backend.crm import organizations as orgs
 from backend.crm import stages
 from backend.crm.tables import STAGE_KEYS, activities, contacts, deals, organizations
 from backend.db import Conn
 from backend.fields import NOT_SENT, FieldErrors, Money, Name, OptionalDate, OptionalId, Probability, RecordId, one_of
+from backend.users import nest_who, with_who
 
 router = APIRouter(prefix="/deals")
 
@@ -64,7 +66,7 @@ def check_links(conn: Connection, changes: dict) -> None:
 
 
 def _listing():
-    return (
+    listing = (
         select(
             deals,
             organizations.c.name.label("organization_name"),
@@ -73,6 +75,7 @@ def _listing():
         .outerjoin(organizations, organizations.c.id == deals.c.organization_id)
         .outerjoin(contacts, contacts.c.id == deals.c.contact_id)
     )
+    return with_who(listing, deals)
 
 
 def current(conn: Connection, deal_id: int) -> dict:
@@ -86,7 +89,7 @@ def get_one(conn: Connection, deal_id: int) -> dict:
     row = conn.execute(_listing().where(deals.c.id == deal_id)).first()
     if row is None:
         raise not_found()
-    result = dict(row._mapping)
+    result = nest_who(dict(row._mapping))
     result["organization"] = (
         {"id": result["organization_id"], "name": result["organization_name"]}
         if result["organization_id"] is not None
@@ -105,7 +108,7 @@ def get_one(conn: Connection, deal_id: int) -> dict:
 
 def list_all(conn: Connection) -> list[dict]:
     rows = conn.execute(_listing().order_by(deals.c.stage, deals.c.position, deals.c.id))
-    return [dict(r._mapping) for r in rows]
+    return [nest_who(dict(r._mapping)) for r in rows]
 
 
 @router.get("")
@@ -114,10 +117,10 @@ def list_deals(conn: Conn) -> list[dict]:
 
 
 @router.post("", status_code=201)
-def create_deal(body: DealCreate, conn: Conn) -> dict:
+def create_deal(body: DealCreate, conn: Conn, user: CurrentUser) -> dict:
     changes = body.model_dump(exclude_unset=True)
     check_links(conn, changes)
-    new_id = stages.save_deal(conn, changes)
+    new_id = stages.save_deal(conn, changes, user.id)
     return get_one(conn, new_id)
 
 
@@ -127,12 +130,12 @@ def read_deal(deal_id: RecordId, conn: Conn) -> dict:
 
 
 @router.patch("/{deal_id}")
-def patch_deal(deal_id: RecordId, body: DealPatch, conn: Conn) -> dict:
+def patch_deal(deal_id: RecordId, body: DealPatch, conn: Conn, user: CurrentUser) -> dict:
     """A change of stage here applies STAGE-2 and puts the card at the top of its new column."""
     current(conn, deal_id)
     changes = body.model_dump(exclude_unset=True)
     check_links(conn, changes)
-    stages.save_deal(conn, changes, deal_id=deal_id)
+    stages.save_deal(conn, changes, user.id, deal_id=deal_id)
     return get_one(conn, deal_id)
 
 
@@ -142,10 +145,10 @@ class MoveRequest(BaseModel):
 
 
 @router.post("/{deal_id}/move")
-def move_deal(deal_id: RecordId, body: MoveRequest, conn: Conn) -> dict:
+def move_deal(deal_id: RecordId, body: MoveRequest, conn: Conn, user: CurrentUser) -> dict:
     """Moves a card on the board: `index` is its place in the target column, 0 at the top."""
     current(conn, deal_id)
-    stages.save_deal(conn, {"stage": body.stage}, deal_id=deal_id, index=body.index)
+    stages.save_deal(conn, {"stage": body.stage}, user.id, deal_id=deal_id, index=body.index)
     return get_one(conn, deal_id)
 
 

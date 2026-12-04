@@ -1,6 +1,44 @@
 // A stand-in for the backend in component tests: it answers fetch from a list of routes
 // and remembers each request. A request no route matches fails the test that made it.
+// Unless a test answers them itself, GET /config and GET /me answer as local mode's
+// signed-in local user, and they aren't listed in `calls`.
 import { afterEach, expect, vi } from "vitest";
+import type { Me } from "../features/auth/api";
+import type { SignInConfig } from "../lib/session";
+
+export const LOCAL_CONFIG: SignInConfig = { signIn: "local" };
+export const LOCAL_USER: Me = { id: 9, name: "Local user", email: null };
+const SIGNED_IN: Routes = { "GET /config": LOCAL_CONFIG, "GET /me": LOCAL_USER };
+
+// The built app's sign-in, through supabase-js to a stand-in for Supabase Auth.
+export const SUPABASE_CONFIG: SignInConfig = {
+  signIn: "supabase",
+  supabaseUrl: "https://team-project.supabase.co",
+  publishableKey: "sb_publishable_stand_in",
+};
+export const SUPABASE_SIGN_IN = `POST ${SUPABASE_CONFIG.supabaseUrl}/auth/v1/token?grant_type=password`;
+export const SUPABASE_SIGN_OUT = `POST ${SUPABASE_CONFIG.supabaseUrl}/auth/v1/logout?scope=local`;
+
+/** What Supabase Auth answers a correct email and password with. */
+export function supabaseSession(email = "ana@team.example", accessToken = "token-for-ana") {
+  const now = Math.floor(Date.now() / 1000);
+  return {
+    access_token: accessToken,
+    token_type: "bearer",
+    expires_in: 3600,
+    expires_at: now + 3600,
+    refresh_token: "refresh-for-ana",
+    user: {
+      id: "person-a",
+      aud: "authenticated",
+      role: "authenticated",
+      email,
+      app_metadata: { provider: "email" },
+      user_metadata: {},
+      created_at: "2026-11-01T09:00:00Z",
+    },
+  };
+}
 
 type Method = "GET" | "POST" | "PATCH" | "DELETE";
 export type Call = { method: Method; path: string; body: unknown };
@@ -21,13 +59,13 @@ afterEach(() => {
 
 export function serve(routes: Routes) {
   const calls: Call[] = [];
-  const table: Routes = { ...routes };
+  const table: Routes = { ...SIGNED_IN, ...routes };
   vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
     const method = (init.method ?? "GET") as Method;
     const path = url.replace(/^\/api/, "");
     const call: Call = { method, path, body: init.body ? JSON.parse(String(init.body)) : undefined };
-    calls.push(call);
     const key = `${method} ${path}`;
+    if (!(key in SIGNED_IN) || table[key] !== SIGNED_IN[key]) calls.push(call);
     if (!(key in table)) {
       unanswered.push(key);
       throw new Error(`No answer for ${key}`);

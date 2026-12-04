@@ -23,6 +23,7 @@ import { dealDeleteImpact, useDeal, useDealTimeline, useDeleteDeal, type Deal } 
 import { DealFormDialog } from "./DealForm";
 import { StageControl } from "./StageControl";
 import { expectedRevenue, isLate } from "./stages";
+import { addedBy } from "../users/people";
 
 export function DealPage() {
   const id = useRecordId();
@@ -87,6 +88,7 @@ function DealView({ deal, timeline }: { deal: Deal; timeline: TimelineEntry[] })
               />
             ),
           },
+          { label: "Added by", value: addedBy(deal) },
         ]}
         actions={
           <>

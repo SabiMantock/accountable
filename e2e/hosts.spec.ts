@@ -17,17 +17,28 @@ function status(port: number, path: string, host: string): Promise<number> {
   });
 }
 
+// What each path answers a request from this computer with no sign-in: the app's pages and
+// the open routes answer, and the rest of the API asks for a sign-in (AUTH-4).
+const ANSWERS: Record<string, number> = {
+  "/": 200,
+  "/pipeline": 200,
+  "/api/health": 200,
+  "/api/config": 200,
+  "/api/contacts": 401,
+  "/api/dashboard": 401,
+};
+
 test("the frontend's server refuses a foreign Host, for the app and for the API behind it", async () => {
   for (const path of ["/", "/pipeline", "/api/health", "/api/contacts"]) {
-    expect(await status(WEB_PORT, path, `127.0.0.1:${WEB_PORT}`), path).toBe(200);
-    expect(await status(WEB_PORT, path, "localhost"), path).toBe(200);
+    expect(await status(WEB_PORT, path, `127.0.0.1:${WEB_PORT}`), path).toBe(ANSWERS[path]);
+    expect(await status(WEB_PORT, path, "localhost"), path).toBe(ANSWERS[path]);
     expect(await status(WEB_PORT, path, "attacker.example"), path).toBe(403);
   }
 });
 
 test("the backend refuses a foreign Host", async () => {
-  for (const path of ["/api/health", "/api/contacts", "/api/dashboard"]) {
-    expect(await status(API_PORT, path, `127.0.0.1:${API_PORT}`), path).toBe(200);
+  for (const path of ["/api/health", "/api/config", "/api/contacts", "/api/dashboard"]) {
+    expect(await status(API_PORT, path, `127.0.0.1:${API_PORT}`), path).toBe(ANSWERS[path]);
     expect(await status(API_PORT, path, `attacker.example:${API_PORT}`), path).toBe(400);
   }
 });

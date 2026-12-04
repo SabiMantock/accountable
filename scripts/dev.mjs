@@ -144,7 +144,10 @@ if (firstRun) {
   console.log("Installing Python and the backend's packages. The first run needs the internet");
   console.log("and can take a few minutes.");
 }
-start("backend", "uv", ["run", "uvicorn", "backend.main:app", "--host", "127.0.0.1", "--port", String(apiPort)]);
+// Local mode: the SQLite file and the local user, whatever the shell's settings say (RUN-7).
+start("backend", "uv", ["run", "uvicorn", "backend.main:app", "--host", "127.0.0.1", "--port", String(apiPort)], {
+  env: { ACCOUNTABLE_LOCAL: "1" },
+});
 
 async function backendIsReady() {
   try {

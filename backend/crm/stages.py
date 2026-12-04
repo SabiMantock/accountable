@@ -39,7 +39,8 @@ def column_ids(conn: Connection, stage: str, *, leave_out: int | None = None) ->
 
 
 def write_positions(conn: Connection, stage: str, ordered_ids: list[int]) -> None:
-    """Numbers the column from 0 in the given order, touching only rows that change."""
+    """Numbers the column from 0 in the given order, touching only rows that change. A card
+    that only moves up or down keeps who last changed it and when."""
     current = {
         row.id: row.position for row in conn.execute(select(deals.c.id, deals.c.position).where(deals.c.stage == stage))
     }
@@ -65,8 +66,10 @@ def place(conn: Connection, deal_id: int, stage: str, index: int) -> None:
 # The stage rules. Every create, edit and move of a deal goes through save_deal.
 
 
-def save_deal(conn: Connection, changes: dict, *, deal_id: int | None = None, index: int | None = None) -> int:
-    """Adds a deal (deal_id None) or applies `changes`, the fields sent in this save.
+def save_deal(
+    conn: Connection, changes: dict, user_id: int, *, deal_id: int | None = None, index: int | None = None
+) -> int:
+    """Adds a deal (deal_id None) or applies `changes`, the fields sent in this save by `user_id`.
 
     - A stage change takes the new stage's usual probability, unless this save sets one.
     - It records "Moved from X to Y" with the time.
@@ -74,13 +77,15 @@ def save_deal(conn: Connection, changes: dict, *, deal_id: int | None = None, in
     - The card goes to `index` in its column, or to the top when no index is given.
     - Adding a deal records no stage change (STAGE-7).
     - A save at Won makes the main contact a customer (STAGE-6).
+    - Whoever saves a change is the deal's last changer, and the contact's if they become a
+      customer (USER-3).
     """
     now = utc_now()
     today = date.today()  # the computer's own date (STAGE-10)
 
     if deal_id is None:
         stage = changes.get("stage") or "new"
-        values = {**changes, "stage": stage, "position": 0}
+        values = {**changes, "stage": stage, "position": 0, "created_by": user_id, "updated_by": user_id}
         if values.get("probability") is None:
             values["probability"] = USUAL_PROBABILITY[stage]
         if "close_date" not in changes and stage in CLOSED_STAGES:
@@ -101,25 +106,25 @@ def save_deal(conn: Connection, changes: dict, *, deal_id: int | None = None, in
                 insert(stage_changes).values(deal_id=deal_id, from_stage=before.stage, to_stage=stage, changed_at=now)
             )
         if values:
-            conn.execute(update(deals).where(deals.c.id == deal_id).values(**values))
+            conn.execute(update(deals).where(deals.c.id == deal_id).values(**values, updated_by=user_id))
         if moved:
             place(conn, deal_id, stage, index or 0)
             renumber(conn, before.stage)
         elif index is not None:
             place(conn, deal_id, stage, index)
 
-    make_customer_if_won(conn, deal_id, now)
+    make_customer_if_won(conn, deal_id, now, user_id)
     return deal_id
 
 
-def make_customer_if_won(conn: Connection, deal_id: int, now) -> None:
+def make_customer_if_won(conn: Connection, deal_id: int, now, user_id: int) -> None:
     deal = conn.execute(select(deals.c.name, deals.c.stage, deals.c.contact_id).where(deals.c.id == deal_id)).one()
     if deal.stage != "won" or deal.contact_id is None:
         return
     status = conn.execute(select(contacts.c.status).where(contacts.c.id == deal.contact_id)).scalar_one()
     if status == "customer":
         return
-    conn.execute(update(contacts).where(contacts.c.id == deal.contact_id).values(status="customer"))
+    conn.execute(update(contacts).where(contacts.c.id == deal.contact_id).values(status="customer", updated_by=user_id))
     conn.execute(
         insert(contact_events).values(
             contact_id=deal.contact_id,

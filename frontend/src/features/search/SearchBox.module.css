@@ -1,0 +1,57 @@
+/* The top bar's search (search.md, Design). The panel is placed from SearchBox.tsx, which
+   sets its top, left and height from the box and the window. */
+.search {
+  flex: none;
+  width: 200px;
+}
+.panel {
+  position: fixed;
+  z-index: 30;
+  width: 400px;
+  overflow-y: auto;
+  padding: 6px;
+  border-radius: var(--r-card);
+  background: var(--raised);
+  box-shadow: var(--shadow-float);
+}
+.group + .group {
+  margin-top: 6px;
+}
+.heading {
+  display: block;
+  padding: 6px 10px 4px;
+  color: var(--ink-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+/* One line, cut short with an ellipsis at its end, so the detail goes before the name. */
+.result {
+  overflow: hidden;
+  padding: 7px 10px;
+  border-radius: 6px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.highlighted {
+  background: var(--lane);
+}
+.name {
+  color: var(--ink);
+}
+.name strong {
+  font-weight: 700;
+}
+.detail {
+  margin-left: 6px;
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+.money {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.empty {
+  padding: 7px 10px;
+  color: var(--ink-muted);
+}

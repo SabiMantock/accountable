@@ -3,7 +3,7 @@
 import os
 import subprocess
 import sys
-import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -13,10 +13,10 @@ from sqlalchemy import func, insert, select
 from backend.crm.tables import ALL_TABLES, organizations
 from backend.db import get_conn, make_engine
 from backend.settings import ROOT
-from backend.tests.helpers import local_client
+from backend.tests.helpers import empty_database, local_client
 
 
-def run_cli(db: Path, command: str, answer: str) -> subprocess.CompletedProcess:
+def run_cli(db: Path, command: str, answer: str, **env: str) -> subprocess.CompletedProcess:
     return subprocess.run(
         [sys.executable, "-m", "backend.cli", command],
         check=False,
@@ -24,7 +24,7 @@ def run_cli(db: Path, command: str, answer: str) -> subprocess.CompletedProcess:
         capture_output=True,
         text=True,
         cwd=ROOT,
-        env={**os.environ, "ACCOUNTABLE_DB": str(db)},
+        env={**os.environ, "ACCOUNTABLE_DB": str(db), **env},
         timeout=60,
     )
 
@@ -77,12 +77,34 @@ def test_seed_with_yes_replaces_everything(db):
     assert counts(db)["organizations"] == 12 and counts(db)["deals"] == 40
 
 
-def test_clear_with_yes_empties_every_table(db):
+def test_clear_with_yes_empties_every_table_people_included(db):
     run_cli(db, "seed", "yes\n")
+    assert counts(db)["users"] == 3, "the sample data's teammates"
     result = run_cli(db, "clear", "yes\n")
     assert result.returncode == 0, result.stderr
     assert "All the data is deleted" in result.stdout
     assert set(counts(db).values()) == {0}
+
+
+def test_both_use_the_local_file_whatever_the_environment_says(db, tmp_path):
+    """Seed and clear never reach the team's data, even run outside local mode with the
+    team's settings set (RUN-5, RUN-7)."""
+    team = empty_database(tmp_path / "team.db")
+    team_settings = {"ACCOUNTABLE_LOCAL": "", "DATABASE_URL": f"sqlite:///{team}", "SUPABASE_URL": "https://x.example"}
+    result = run_cli(db, "seed", "yes\n", **team_settings)
+    assert result.returncode == 0, result.stderr
+    assert f"Database: {db}" in result.stdout
+    assert counts(db)["organizations"] == 12
+    assert set(counts(team).values()) == {0}
+    assert run_cli(db, "clear", "yes\n", **team_settings).returncode == 0
+    assert set(counts(db).values()) == {0}
+
+
+def test_a_missing_file_is_made_at_the_latest_migration(tmp_path):
+    path = tmp_path / "new" / "accountable.db"
+    result = run_cli(path, "clear", "yes\n")
+    assert result.returncode == 0, result.stderr
+    assert set(counts(path).values()) == {0}
 
 
 def test_both_work_with_the_app_running(app, db, client):
@@ -99,14 +121,32 @@ def test_both_work_with_the_app_running(app, db, client):
     assert client.get("/api/organizations").json() == []
 
 
-def test_seed_waits_for_a_save_the_app_is_making(app, db):
+def test_seed_waits_for_a_save_the_app_is_making(app, db, client):
     """Plan risk 10: the command waits its turn instead of failing with "database is locked"."""
+    me = client.get("/api/me").json()["id"]
     saving = get_conn(Request({"type": "http", "app": app, "method": "POST"}))
     conn = next(saving)
-    conn.execute(insert(organizations).values(name="Saved just before"))
-    threading.Timer(1.0, lambda: next(saving, None)).start()  # the save finishes a second in
-    result = run_cli(db, "seed", "yes\n")
-    assert result.returncode == 0, result.stderr
+    conn.execute(insert(organizations).values(name="Saved just before", created_by=me, updated_by=me))
+    seed = subprocess.Popen(
+        [sys.executable, "-m", "backend.cli", "seed"],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        cwd=ROOT,
+        env={**os.environ, "ACCOUNTABLE_DB": str(db)},
+    )
+    assert seed.stdin and seed.stdout and seed.stderr
+    prompt = ""
+    while not prompt.endswith("Type yes to go ahead: "):
+        prompt += seed.stdout.read(1)
+    seed.stdin.write("yes\n")
+    seed.stdin.close()
+    # The command is past its start-up and is waiting for the save when it finishes.
+    time.sleep(0.2)
+    assert seed.poll() is None, "the seed finished while the save was still under way"
+    next(saving, None)
+    assert seed.wait(10) == 0, seed.stderr.read()
     assert counts(db)["organizations"] == 12
 
 

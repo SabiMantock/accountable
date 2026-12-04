@@ -8,18 +8,17 @@ from sqlalchemy import func, select
 
 from backend.crm.tables import activities, deals
 from backend.db import make_engine
-from backend.main import create_app, create_tables
+from backend.main import create_app
 from backend.sample_data import load_large
-from backend.tests.helpers import local_client
+from backend.tests.helpers import empty_database, local_client
 
 LIMIT_SECONDS = 0.2
 
 
 @pytest.fixture(scope="module")
 def large(tmp_path_factory):
-    path = tmp_path_factory.mktemp("speed") / "large.db"
+    path = empty_database(tmp_path_factory.mktemp("speed") / "large.db")
     engine = make_engine(path)
-    create_tables(engine, path)
     with engine.begin() as conn:
         load_large(conn, date.today())
         busiest_deal = conn.execute(
@@ -61,6 +60,13 @@ def test_the_large_set_is_loaded(large):
 def test_lists_and_dashboard(large, path):
     client, _deal, _contact = large
     assert timed(client, path) < LIMIT_SECONDS
+
+
+@pytest.mark.parametrize("q", ["a", "north", "zzz-no-match"])
+def test_search(large, q):
+    """The top bar's search reads every name on each key (SEARCH, decision 28)."""
+    client, _deal, _contact = large
+    assert timed(client, f"/api/search?q={q}") < LIMIT_SECONDS
 
 
 def test_timelines_and_record_pages(large):

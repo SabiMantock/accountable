@@ -102,7 +102,11 @@ function answerWith(page: Page, form: Form, errors: Record<string, string>) {
 for (const form of FORMS) {
   test.describe(form.name, () => {
     for (const [field, control] of Object.entries(form.fields)) {
-      test(`an error on ${field} shows under it, describes it and takes focus`, async ({ page, request, consoleGuard }) => {
+      test(`an error on ${field} shows under it, describes it and takes focus`, async ({
+        page,
+        request,
+        consoleGuard,
+      }) => {
         consoleGuard.allow("Failed to load resource: the server responded with a status of 422");
         const opened = await form.open(page, request);
         const message = `The server refused ${field}`;

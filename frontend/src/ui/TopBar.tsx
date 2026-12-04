@@ -1,8 +1,10 @@
 import { Building2, CircleDollarSign, LayoutDashboard, SquareKanban, Users } from "lucide-react";
 import { NavLink } from "react-router";
+import { SearchBox } from "../features/search/SearchBox";
+import { UserMenu } from "../features/users/UserMenu";
 import { Button } from "./Button";
-import { ModeToggle } from "./ModeToggle";
 import styles from "./TopBar.module.css";
+import { Wordmark } from "./Wordmark";
 
 const SECTIONS = [
   { to: "/", name: "Dashboard", icon: LayoutDashboard, end: true },
@@ -12,14 +14,11 @@ const SECTIONS = [
   { to: "/pipeline", name: "Pipeline", icon: SquareKanban, end: false },
 ];
 
-/** The wordmark, the five sections (the current one a pill), the mode toggle and "New deal". */
+/** The wordmark, the five sections (the current one a pill), then the search, "New deal" and the initials button. */
 export function TopBar({ onNewDeal }: { onNewDeal: () => void }) {
   return (
     <header className={styles.topbar}>
-      <div className={styles.wordmark}>
-        <span className={styles.mark} aria-hidden="true" />
-        Accountable
-      </div>
+      <Wordmark />
       <nav aria-label="Main" className={styles.nav}>
         <ul>
           {SECTIONS.map(({ to, name, icon: Icon, end }) => (
@@ -33,10 +32,11 @@ export function TopBar({ onNewDeal }: { onNewDeal: () => void }) {
         </ul>
       </nav>
       <div className={styles.actions}>
-        <ModeToggle />
+        <SearchBox />
         <Button variant="primary" onClick={onNewDeal}>
           New deal
         </Button>
+        <UserMenu />
       </div>
     </header>
   );

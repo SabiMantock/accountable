@@ -1,10 +1,11 @@
 import { useMutation } from "@tanstack/react-query";
 import { api } from "../../lib/api";
+import type { Recorded } from "../auth/api";
 import type { StageKey } from "../deals/stages";
 
 export type ActivityType = "note" | "call" | "email";
 
-export type Activity = {
+export type Activity = Recorded & {
   id: number;
   type: ActivityType;
   contact_id: number | null;

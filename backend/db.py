@@ -1,22 +1,50 @@
-"""The engine, the shared MetaData and the per-request connection.
+"""The engine, the shared MetaData, the per-request connection and the migrations.
 
-SQLite-specific settings live here and nowhere else, so the move to Postgres
-later only touches this file.
+SQL that only one database understands, SQLite's pragmas and Postgres's advisory lock,
+lives here and in the migrations, and nowhere else.
 """
 
-from collections.abc import Iterator
+from collections.abc import Generator, Iterator
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated
 
+from alembic import command
+from alembic.config import Config
+from alembic.runtime.migration import MigrationContext
+from alembic.script import ScriptDirectory
 from fastapi import Depends, Request
-from sqlalchemy import Connection, DateTime, Engine, MetaData, Table, TypeDecorator, create_engine, event, insert
+from sqlalchemy import (
+    BigInteger,
+    Connection,
+    DateTime,
+    Engine,
+    Integer,
+    MetaData,
+    Table,
+    TypeDecorator,
+    create_engine,
+    event,
+    insert,
+    inspect,
+)
+from sqlalchemy.dialects import postgresql, sqlite
 
 metadata = MetaData()
 
-# The largest whole number the database holds (SQLite's INTEGER, and Postgres's bigint
-# later). A bigger one fails in the driver, so it's refused before it gets there.
+# The largest whole number the database holds: SQLite's INTEGER and Postgres's BIGINT.
+# A bigger one fails in the driver, so it's refused before it gets there.
 MAX_INTEGER = 2**63 - 1
+
+# Ids, links and deal values. Postgres's INTEGER stops at 2,147,483,647, below the deal
+# value limit, so they're BIGINT there. SQLite needs INTEGER for an id that counts up.
+Id = BigInteger().with_variant(Integer(), "sqlite")
+
+MIGRATIONS = Path(__file__).resolve().parent / "migrations"
+
+# The one advisory lock every write takes on Postgres, so writes take turns (decision 31).
+WRITE_LOCK = 7_291_044
 
 
 class UtcDateTime(TypeDecorator):
@@ -47,11 +75,15 @@ def add_row(conn: Connection, table: Table, **values) -> int:
     return conn.execute(insert(table).values(**values).returning(table.c.id)).scalar_one()
 
 
-def make_engine(path: Path) -> Engine:
-    engine = create_engine(
-        f"sqlite:///{path}",
-        connect_args={"timeout": 5, "check_same_thread": False},
-    )
+def insert_if_missing(conn: Connection, table: Table, key: str, **values) -> None:
+    """Adds a row unless one with the same `key` is already there, even one another
+    request is adding at this moment."""
+    dialect_insert = postgresql.insert if conn.dialect.name == "postgresql" else sqlite.insert
+    conn.execute(dialect_insert(table).values(**values).on_conflict_do_nothing(index_elements=[key]))
+
+
+def _sqlite_engine(url: str) -> Engine:
+    engine = create_engine(url, connect_args={"timeout": 5, "check_same_thread": False})
 
     @event.listens_for(engine, "connect")
     def _on_connect(dbapi_conn, _record):
@@ -73,6 +105,27 @@ def make_engine(path: Path) -> Engine:
     return engine
 
 
+def _postgres_engine(url: str) -> Engine:
+    # Supabase's connection string reads as psycopg2 to SQLAlchemy; the driver is psycopg 3.
+    url = url.replace("postgresql://", "postgresql+psycopg://", 1).replace("postgres://", "postgresql+psycopg://", 1)
+    engine = create_engine(url, pool_size=3, max_overflow=2, pool_pre_ping=True, pool_recycle=300)
+
+    @event.listens_for(engine, "begin")
+    def _on_begin(conn):
+        # Writes take turns, as they do on SQLite, waiting up to 5 seconds (decision 31).
+        if conn.get_execution_options().get("writes"):
+            conn.exec_driver_sql("SET LOCAL lock_timeout = '5s'")
+            conn.exec_driver_sql(f"SELECT pg_advisory_xact_lock({WRITE_LOCK})")
+
+    return engine
+
+
+def make_engine(target: Path | str) -> Engine:
+    """An engine for a SQLite file, given its path, or for a database URL."""
+    url = f"sqlite:///{target}" if isinstance(target, Path) else target
+    return _sqlite_engine(url) if url.startswith("sqlite") else _postgres_engine(url)
+
+
 READ_METHODS = ("GET", "HEAD", "OPTIONS")
 
 
@@ -85,7 +138,76 @@ def get_conn(request: Request) -> Iterator[Connection]:
             yield conn
 
 
+@contextmanager
+def writing(engine: Engine) -> Generator[Connection]:
+    """A transaction outside any request that will write, so it waits its turn too."""
+    with engine.connect() as conn:
+        conn.execution_options(writes=True)
+        with conn.begin():
+            yield conn
+
+
 # What every route takes. It commits when the route returns, before the reply is
 # sent: FastAPI's default scope would commit after the reply, so a request made as
 # soon as a save answers could read the data from before it.
 Conn = Annotated[Connection, Depends(get_conn, scope="function")]
+
+
+# Migrations (data-and-api.md). Alembic is set up here in code, so there's no alembic.ini.
+
+
+def alembic_config(conn: Connection | None = None) -> Config:
+    config = Config()
+    config.set_main_option("script_location", str(MIGRATIONS))
+    config.attributes["connection"] = conn
+    return config
+
+
+def head_revision() -> str:
+    head = ScriptDirectory.from_config(alembic_config()).get_current_head()
+    assert head is not None
+    return head
+
+
+def current_revision(engine: Engine) -> str | None:
+    with engine.connect() as conn:
+        return MigrationContext.configure(conn).get_current_revision()
+
+
+def is_empty(engine: Engine) -> bool:
+    """Whether the database has no tables at all."""
+    with engine.connect() as conn:
+        return not inspect(conn).get_table_names()
+
+
+def _sqlite_foreign_keys(conn: Connection, state: str) -> None:
+    # The pragma only takes effect outside a transaction, so it goes straight to the driver.
+    cursor = conn.connection.cursor()
+    cursor.execute(f"PRAGMA foreign_keys = {state}")
+    cursor.close()
+
+
+def upgrade(engine: Engine) -> None:
+    """Brings the database up to the latest migration. A file made before migrations
+    existed is recognised by its tables and counts as 0001 (decision 15)."""
+    with engine.connect() as conn:
+        on_sqlite = conn.dialect.name == "sqlite"
+        if on_sqlite:
+            # Rebuilding a table drops the old one, and with foreign keys on that deletes
+            # or unlinks the rows that point to it (plan risk 1).
+            _sqlite_foreign_keys(conn, "OFF")
+        try:
+            conn.execution_options(writes=True)
+            with conn.begin():
+                config = alembic_config(conn)
+                existing = inspect(conn).get_table_names()
+                if "alembic_version" not in existing and "organizations" in existing:
+                    command.stamp(config, "0001")
+                command.upgrade(config, "head")
+                if on_sqlite:
+                    broken = conn.exec_driver_sql("PRAGMA foreign_key_check").all()
+                    if broken:
+                        raise RuntimeError(f"The migration left links to rows that don't exist: {broken}")
+        finally:
+            if on_sqlite:
+                _sqlite_foreign_keys(conn, "ON")

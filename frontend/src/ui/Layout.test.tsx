@@ -61,12 +61,15 @@ describe("the top bar", () => {
     expect(current()).toEqual([section]);
   });
 
-  it("has the mode toggle just before New deal (MODE-1)", () => {
+  it("has the search box, New deal and the initials button on the right, and no mode button (SEARCH-1, USER-5, MODE-1)", () => {
     renderApp("/nowhere");
-    const buttons = within(screen.getByRole("banner"))
-      .getAllByRole("button")
-      .map((button) => button.getAttribute("aria-label") ?? button.textContent);
-    expect(buttons.slice(-2)).toEqual(["Switch to dark mode", "New deal"]);
+    const banner = screen.getByRole("banner");
+    const search = within(banner).getByRole("combobox", { name: "Search organizations, contacts and deals" });
+    const controls = [...banner.querySelectorAll("input, button")].map((control) =>
+      control === search ? "search" : (control.getAttribute("aria-label") ?? control.textContent),
+    );
+    expect(controls).toEqual(["search", "New deal", "LU, menu for Local user"]);
+    expect(within(banner).queryByRole("button", { name: /mode/i })).toBeNull();
   });
 
   it("moves to a section", async () => {

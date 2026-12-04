@@ -1,0 +1,28 @@
+# The team's Accountable: one web service on Render's free plan (DEPLOY-1, DEPLOY-3).
+# Render's Python runtime also has Node.js and npm, and adds uv because uv.lock is here.
+# Python's version comes from .python-version.
+services:
+  - type: web
+    name: accountable
+    runtime: python
+    plan: free
+    branch: main
+    buildCommand: npm ci && npm run build && uv sync --frozen --no-dev
+    # The free plan has no pre-deploy step, so the migrations run here, before uvicorn
+    # answers anything (DEPLOY-4). A failed migration stops the start, and Render keeps
+    # the previous version running.
+    startCommand: uv run --frozen --no-dev python -m backend.migrate && uv run --frozen --no-dev uvicorn backend.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      # The team's time zone, for what "today" is (STAGE-10).
+      - key: TZ
+        value: America/New_York
+      # Entered in Render's dashboard, never written here (DEPLOY-2).
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false

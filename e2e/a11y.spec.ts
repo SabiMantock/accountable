@@ -12,7 +12,15 @@ async function recordPages(request: import("@playwright/test").APIRequestContext
 }
 
 test("axe passes on every route with the sample data", async ({ page, request, checkPage }) => {
-  for (const path of ["/", "/organizations", "/contacts", "/contacts?status=customer", "/deals", "/pipeline", ...(await recordPages(request))]) {
+  for (const path of [
+    "/",
+    "/organizations",
+    "/contacts",
+    "/contacts?status=customer",
+    "/deals",
+    "/pipeline",
+    ...(await recordPages(request)),
+  ]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
     await checkPage(path);
@@ -26,7 +34,16 @@ test.describe("with no data", () => {
     const org = await createOrganization(request, { name: "Bare Org" });
     const contact = await createContact(request, { name: "Bare Contact" });
     const deal = await createDeal(request, { name: "Bare Deal" });
-    for (const path of ["/", "/organizations", "/contacts", "/deals", "/pipeline", `/organizations/${org.id}`, `/contacts/${contact.id}`, `/deals/${deal.id}`]) {
+    for (const path of [
+      "/",
+      "/organizations",
+      "/contacts",
+      "/deals",
+      "/pipeline",
+      `/organizations/${org.id}`,
+      `/contacts/${contact.id}`,
+      `/deals/${deal.id}`,
+    ]) {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
       await checkPage(`${path} (empty)`);
@@ -51,7 +68,10 @@ test("axe passes with each dialog and menu open", async ({ page, request, checkP
 
   await page.goto("/deals");
   await page.getByRole("main").getByRole("button", { name: "New deal" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: /Close date/ }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: /Close date/ })
+    .click();
   await expect(page.getByRole("grid")).toBeVisible();
   await check("deal form with the calendar open");
   await page.keyboard.press("Escape");
@@ -72,7 +92,10 @@ test("axe passes with each dialog and menu open", async ({ page, request, checkP
 
   const deal = await findByName(request, "deals", "Depot cameras");
   await page.goto(`/deals/${deal.id}`);
-  await page.getByRole("button", { name: /^Edit call from|^Edit note from|^Edit email from/ }).first().click();
+  await page
+    .getByRole("button", { name: /^Edit call from|^Edit note from|^Edit email from/ })
+    .first()
+    .click();
   await check("activity edited in place");
 });
 
@@ -87,19 +110,24 @@ test("every icon-only button's name includes its record (A11Y-6)", async ({ page
 
   const deals = await get<Row[]>(request, "/deals");
   await page.goto("/pipeline");
-  for (const d of deals) await expect(page.getByRole("button", { name: `Actions for ${d.name}`, exact: true })).toHaveCount(1);
+  for (const d of deals)
+    await expect(page.getByRole("button", { name: `Actions for ${d.name}`, exact: true })).toHaveCount(1);
   for (const stage of ["New", "Qualified", "Proposal", "Negotiation", "Won", "Lost"]) {
     await expect(page.getByRole("button", { name: `Add deal to ${stage}` })).toHaveCount(1);
   }
   // No button anywhere on the board is without a name.
-  const unnamed = await page.locator("button").evaluateAll((buttons) =>
-    buttons.filter((b) => !(b.getAttribute("aria-label") || b.textContent?.trim())).length,
-  );
+  const unnamed = await page
+    .locator("button")
+    .evaluateAll((buttons) => buttons.filter((b) => !(b.getAttribute("aria-label") || b.textContent?.trim())).length);
   expect(unnamed).toBe(0);
 });
 
 test("sortable headings are buttons that say which way they're sorted (A11Y-5)", async ({ page }) => {
-  for (const [path, column] of [["/organizations", "Industry"], ["/contacts", "Organization"], ["/deals", "Value"]] as const) {
+  for (const [path, column] of [
+    ["/organizations", "Industry"],
+    ["/contacts", "Organization"],
+    ["/deals", "Value"],
+  ] as const) {
     await page.goto(path);
     const heading = page.getByRole("columnheader", { name: column });
     await expect(heading.getByRole("button", { name: column })).toBeVisible();
@@ -112,10 +140,17 @@ test("sortable headings are buttons that say which way they're sorted (A11Y-5)",
 });
 
 async function motion(page: Page, selector: string) {
-  return page.locator(selector).first().evaluate((el) => {
-    const style = getComputedStyle(el);
-    return { animation: style.animationName, transition: style.transitionDuration, running: el.getAnimations().length };
-  });
+  return page
+    .locator(selector)
+    .first()
+    .evaluate((el) => {
+      const style = getComputedStyle(el);
+      return {
+        animation: style.animationName,
+        transition: style.transitionDuration,
+        running: el.getAnimations().length,
+      };
+    });
 }
 
 test("with reduced motion on, dialogs, menus and a dragged card don't move (A11Y-9)", async ({ page }) => {
@@ -140,7 +175,10 @@ test("with reduced motion on, dialogs, menus and a dragged card don't move (A11Y
   await page.mouse.move(target.x + 60, target.y + 200, { steps: 6 });
   const lifted = page.locator("[aria-hidden=true][class*=lifted]");
   await expect(lifted).toBeVisible();
-  const style = await lifted.evaluate((el) => ({ transform: getComputedStyle(el).transform, transition: getComputedStyle(el).transitionDuration }));
+  const style = await lifted.evaluate((el) => ({
+    transform: getComputedStyle(el).transform,
+    transition: getComputedStyle(el).transitionDuration,
+  }));
   expect(style).toEqual({ transform: "none", transition: "0s" });
   expect(await motion(page, "section[aria-labelledby=lane-won]")).toMatchObject({ transition: "0s" });
   await page.mouse.up();

@@ -49,6 +49,24 @@ async function facts() {
   return Object.fromEntries(terms.map((dt) => [dt.textContent, dt.nextElementSibling!.textContent]));
 }
 
+/** Someone other than the signed-in person, at 9:00 on 3 Feb 2026 local time. */
+const BY_JORDAN = {
+  created_by: { id: 7, name: "Jordan Ellis" },
+  created_at: new Date(2026, 1, 3, 9, 0).toISOString(),
+};
+
+async function lastFact() {
+  const terms = within(await header()).getAllByRole("term");
+  const last = terms[terms.length - 1]!;
+  return [last.textContent, last.nextElementSibling!.textContent];
+}
+
+test("names who added it, by name, as the last key fact (USER-4)", async () => {
+  open({ "GET /contacts/1": contact({ ...BY_JORDAN, email: null }) });
+  expect(await lastFact()).toEqual(["Added by", "Jordan Ellis on 3 Feb 2026"]);
+  expect(within(await header()).queryByText(/@/)).toBeNull();
+});
+
 test("shows the contact's facts, with organization, mailto and tel links", async () => {
   open();
   expect(await facts()).toEqual({
@@ -56,6 +74,7 @@ test("shows the contact's facts, with organization, mailto and tel links", async
     Organization: "Northwind Traders",
     Email: "ana.ruiz@northwind.example",
     Phone: "212-555-0110",
+    "Added by": "Ana Ruiz on 14 Nov 2026",
   });
   const top = within(await header());
   const link = (name: string) => top.getByRole("link", { name }).getAttribute("href");
@@ -102,6 +121,7 @@ test("says what isn't given", async () => {
     Organization: "No organization",
     Email: "Not given",
     Phone: "Not given",
+    "Added by": "Ana Ruiz on 14 Nov 2026",
   });
   expect(screen.getByText("0 deals where they're the main contact")).toBeTruthy();
   expect(screen.getByText("No deals yet.")).toBeTruthy();

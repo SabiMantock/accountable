@@ -14,6 +14,7 @@ import { ActivityForm } from "./ActivityForm";
 import { useDeleteActivity, useUpdateActivity, type Activity, type ActivityType, type TimelineEntry } from "./api";
 import { followUpBucket } from "./followUps";
 import styles from "./Timeline.module.css";
+import { personName } from "../users/people";
 
 const TYPE_ICONS: Record<ActivityType, typeof Phone> = { note: StickyNote, call: Phone, email: Mail };
 const TYPE_NAMES: Record<ActivityType, string> = { note: "Note", call: "Call", email: "Email" };
@@ -110,7 +111,7 @@ function ActivityEntry({
       </span>
       <div className={styles.body}>
         <div className={styles.when}>
-          {TYPE_NAMES[entry.type]} · {formatDateTime(entry.occurred_at)}
+          {TYPE_NAMES[entry.type]} · {formatDateTime(entry.occurred_at)} · {personName(entry.created_by)}
         </div>
         <p className={styles.description}>{entry.description}</p>
         {entry.deal ? <DealLabel deal={entry.deal} /> : null}

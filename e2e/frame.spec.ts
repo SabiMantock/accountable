@@ -74,3 +74,43 @@ test('"New deal" in the top bar opens the form, and the new deal is announced', 
   await expect(page.getByRole("status").filter({ hasText: "From the top bar added" })).toBeVisible();
   await expect(page).toHaveURL(/\/$/);
 });
+
+test("at 1280 pixels the top bar fits, with the search, New deal and the initials in order on the right", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  const banner = page.getByRole("banner");
+  const nav = banner.getByRole("navigation", { name: "Main" });
+  const parts = [
+    banner.getByText("Accountable", { exact: true }),
+    nav.getByRole("link", { name: "Dashboard" }),
+    nav.getByRole("link", { name: "Pipeline" }),
+    banner.getByRole("combobox", { name: "Search organizations, contacts and deals" }),
+    banner.getByRole("button", { name: "New deal" }),
+    banner.getByRole("button", { name: "LU, menu for Local user" }),
+  ];
+  await expect(parts[5]!).toBeVisible();
+  await expect(banner.getByRole("button", { name: /mode/i })).toHaveCount(0);
+  const [wordmark, first, last, search, newDeal, initials] = await Promise.all(
+    parts.map(async (part) => (await part.boundingBox())!),
+  );
+  const right = (box: { x: number; width: number }) => box.x + box.width;
+  for (const [before, after] of [
+    [wordmark!, first!],
+    [last!, search!],
+    [search!, newDeal!],
+    [newDeal!, initials!],
+  ]) {
+    expect(right(before!)).toBeLessThan(after!.x);
+  }
+  expect(Math.round(search!.width)).toBe(200);
+  expect([Math.round(initials!.width), Math.round(initials!.height)]).toEqual([32, 32]);
+  expect(right((await banner.boundingBox())!)).toBeLessThanOrEqual(1280 - 24);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(1280);
+
+  // The sections are centered in the space between the wordmark and the group on the right.
+  const sections = (first!.x + right(last!)) / 2;
+  const space = (right(wordmark!) + search!.x) / 2;
+  expect(Math.abs(sections - space)).toBeLessThanOrEqual(2);
+});

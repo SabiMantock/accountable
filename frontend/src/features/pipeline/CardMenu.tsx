@@ -4,6 +4,7 @@ import { useRef } from "react";
 import { useNavigate } from "react-router";
 import type { DealRow } from "../deals/api";
 import { STAGES, type StageKey } from "../deals/stages";
+import menu from "../../ui/Menu.module.css";
 import styles from "./CardMenu.module.css";
 
 /** "Move to" the other five stages, and "Open deal" (PIPE-6): the keyboard route that always works. */
@@ -26,7 +27,7 @@ export function CardMenu({ deal, onMove }: { deal: DealRow; onMove: (stage: Stag
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content
-          className={styles.menu}
+          className={[menu.menu, styles.menu].join(" ")}
           // As in the mockup: 6 pixels under the button, hanging 60 pixels past the
           // card's right edge. Near the window's edge, Radix moves it back to keep the
           // page's 24-pixel margin.
@@ -40,11 +41,11 @@ export function CardMenu({ deal, onMove }: { deal: DealRow; onMove: (stage: Stag
             moved.current = false;
           }}
         >
-          <DropdownMenu.Label className={styles.label}>Move to</DropdownMenu.Label>
+          <DropdownMenu.Label className={menu.label}>Move to</DropdownMenu.Label>
           {STAGES.filter((s) => s.key !== deal.stage).map((s) => (
             <DropdownMenu.Item
               key={s.key}
-              className={styles.item}
+              className={menu.item}
               onSelect={() => {
                 moved.current = true;
                 onMove(s.key);
@@ -58,8 +59,8 @@ export function CardMenu({ deal, onMove }: { deal: DealRow; onMove: (stage: Stag
               {s.name}
             </DropdownMenu.Item>
           ))}
-          <DropdownMenu.Separator className={styles.separator} />
-          <DropdownMenu.Item className={styles.item} onSelect={() => navigate(`/deals/${deal.id}`)}>
+          <DropdownMenu.Separator className={menu.separator} />
+          <DropdownMenu.Item className={menu.item} onSelect={() => navigate(`/deals/${deal.id}`)}>
             <SquareArrowOutUpRight aria-hidden="true" />
             Open deal
           </DropdownMenu.Item>

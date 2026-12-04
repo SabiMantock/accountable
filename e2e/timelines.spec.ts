@@ -12,7 +12,10 @@ async function logActivity(page: Page, type: "Note" | "Call" | "Email", descript
     await form.getByRole("button", { name: /Follow-up date/ }).click();
     // Pick the 20th of next month in the calendar.
     await page.getByRole("button", { name: /Next Month/i }).click();
-    await page.getByRole("dialog").getByRole("button", { name: /, 20 [A-Z][a-z]{2} \d{4}/ }).click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: /, 20 [A-Z][a-z]{2} \d{4}/ })
+      .click();
   }
   await form.getByRole("button", { name: "Log activity" }).click();
   await expect(form.getByLabel("Description")).toHaveValue("");
@@ -22,27 +25,38 @@ const entries = (page: Page) => page.getByRole("region", { name: "Timeline" }).g
 
 for (const kind of ["contact", "deal"] as const) {
   test(`log a note, a call and an email on a ${kind}, newest first`, async ({ page, request, checkPage }) => {
-    const record = kind === "contact" ? await createContact(request, { name: "Odile Ferrant" }) : await createDeal(request, { name: "Ferrant renewal" });
+    const record =
+      kind === "contact"
+        ? await createContact(request, { name: "Odile Ferrant" })
+        : await createDeal(request, { name: "Ferrant renewal" });
     await page.goto(`/${kind}s/${record.id}`);
     await expect(page.getByText("Nothing logged yet.")).toBeVisible();
     await logActivity(page, "Note", "First, a note");
     await logActivity(page, "Call", "Then a call");
     await logActivity(page, "Email", "Then an email");
-    await expect(entries(page).locator("p").filter({ hasText: /^(First|Then)/ })).toHaveText(["Then an email", "Then a call", "First, a note"]);
+    await expect(
+      entries(page)
+        .locator("p")
+        .filter({ hasText: /^(First|Then)/ }),
+    ).toHaveText(["Then an email", "Then a call", "First, a note"]);
     await expect(entries(page).first()).toContainText("Email");
     await expect(entries(page).first()).toContainText(day(new Date()));
     await checkPage(`${kind} page with a timeline`);
   });
 }
 
-test("a follow-up chip with its Done checkbox, and unticking brings it back to the dashboard", async ({ page, request }) => {
+test("a follow-up chip with its Done checkbox, and unticking brings it back to the dashboard", async ({
+  page,
+  request,
+}) => {
   const contact = await createContact(request, { name: "Pia Lundqvist" });
   await page.goto(`/contacts/${contact.id}`);
   await logActivity(page, "Call", "Call Pia about the pilot", true);
   const entry = entries(page).filter({ hasText: "Call Pia about the pilot" });
   await expect(entry.getByText(/^Follow up \d+ \w{3} \d{4}/)).toBeVisible();
 
-  const followUps = async () => (await get(request, "/dashboard")).follow_ups.map((f: { description: string }) => f.description);
+  const followUps = async () =>
+    (await get(request, "/dashboard")).follow_ups.map((f: { description: string }) => f.description);
   expect(await followUps()).toContain("Call Pia about the pilot");
 
   const done = entry.getByRole("checkbox", { name: "Done: Call Pia about the pilot" });
@@ -67,7 +81,12 @@ test("an overdue follow-up uses the alert style", async ({ page, request }) => {
 
 test("edit in place, and delete asks first", async ({ page, request, checkPage }) => {
   const deal = await createDeal(request, { name: "Gorse hedge contract" });
-  await createActivity(request, { deal_id: deal.id, type: "call", description: "Original words", occurred_at: new Date(2026, 10, 2, 14, 5).toISOString() });
+  await createActivity(request, {
+    deal_id: deal.id,
+    type: "call",
+    description: "Original words",
+    occurred_at: new Date(2026, 10, 2, 14, 5).toISOString(),
+  });
   await page.goto(`/deals/${deal.id}`);
   const entry = entries(page).filter({ hasText: "Original words" });
   await entry.getByRole("button", { name: "Edit call from 2 Nov 2026" }).click();
@@ -91,7 +110,10 @@ test("edit in place, and delete asks first", async ({ page, request, checkPage }
   await expect(page.getByText("Better words")).toHaveCount(0);
 });
 
-test("stage changes appear by themselves, and a contact's timeline shows their deals' entries and Became a customer", async ({ page, request }) => {
+test("stage changes appear by themselves, and a contact's timeline shows their deals' entries and Became a customer", async ({
+  page,
+  request,
+}) => {
   const contact = await createContact(request, { name: "Rafe Okonkwo" });
   const deal = await createDeal(request, { name: "Okonkwo fit-out", stage: "negotiation", contact_id: contact.id });
   await createActivity(request, { deal_id: deal.id, description: "Deal call with Rafe" });
@@ -108,7 +130,10 @@ test("stage changes appear by themselves, and a contact's timeline shows their d
   await expect(items.nth(1)).toContainText("Moved from Negotiation to Won");
   await expect(items.nth(1)).toContainText("Deal: Okonkwo fit-out");
   await expect(items.nth(2)).toContainText("Deal call with Rafe");
-  await expect(items.nth(2).getByRole("link", { name: "Okonkwo fit-out" })).toHaveAttribute("href", `/deals/${deal.id}`);
+  await expect(items.nth(2).getByRole("link", { name: "Okonkwo fit-out" })).toHaveAttribute(
+    "href",
+    `/deals/${deal.id}`,
+  );
   await expect(page.getByRole("heading", { level: 1 }).locator("..")).toContainText("Customer");
 });
 

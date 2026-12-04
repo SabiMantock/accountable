@@ -29,10 +29,26 @@ async function waitFor(check: () => Promise<boolean>, ms: number) {
   throw new Error("timed out");
 }
 
+// The team's settings, as a developer's shell or .env might hold them. npm run dev ignores
+// them and runs in local mode (RUN-7), so nothing here is ever reached.
+const TEAM_SETTINGS = {
+  DATABASE_URL: "postgresql://nobody:nothing@127.0.0.1:1/team",
+  SUPABASE_URL: "https://startup-test.supabase.co",
+  SUPABASE_PUBLISHABLE_KEY: "sb_publishable_startup_test",
+};
+
 function startApp(): ChildProcess {
+  const env: NodeJS.ProcessEnv = { ...process.env, ...TEAM_SETTINGS };
+  delete env.ACCOUNTABLE_LOCAL;
   return spawn(process.execPath, ["scripts/dev.mjs"], {
     cwd: ROOT,
-    env: { ...process.env, ACCOUNTABLE_API_PORT: String(API_PORT), ACCOUNTABLE_WEB_PORT: String(WEB_PORT), ACCOUNTABLE_DB: DB, BROWSER: "none" },
+    env: {
+      ...env,
+      ACCOUNTABLE_API_PORT: String(API_PORT),
+      ACCOUNTABLE_WEB_PORT: String(WEB_PORT),
+      ACCOUNTABLE_DB: DB,
+      BROWSER: "none",
+    },
     stdio: "ignore",
   });
 }
@@ -45,12 +61,19 @@ async function stopApp(app: ChildProcess) {
 
 test.describe.configure({ timeout: 180_000 });
 
-test("npm run dev starts both servers on the dashboard, Ctrl+C stops both, and a restart keeps the data", async ({ page }) => {
+test("npm run dev starts both servers in local mode, Ctrl+C stops both, and a restart keeps the data", async ({
+  page,
+}) => {
   for (const suffix of ["", "-wal", "-shm"]) rmSync(DB + suffix, { force: true });
   let app = startApp();
   try {
     await waitFor(() => answers(`${WEB}/api/health`), 120_000);
+    // This server's address has no stored session, so it asks to sign in, with the local button only.
     await page.goto(WEB);
+    await expect(page.getByRole("heading", { level: 1, name: "Sign in" })).toBeVisible();
+    await expect(page.getByRole("button")).toHaveText(["Sign in as local user"]);
+    await expect(page.getByLabel("Email")).toHaveCount(0);
+    await page.getByRole("button", { name: "Sign in as local user" }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Good (morning|afternoon|evening)$/);
     await expect(page.getByText("21 open deals, 4 late")).toBeVisible(); // a new database gets the sample data
 

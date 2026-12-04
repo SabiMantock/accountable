@@ -6,6 +6,7 @@ from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel
 from sqlalchemy import Connection, delete, select, update
 
+from backend.auth import CurrentUser
 from backend.crm import contacts as people
 from backend.crm.tables import ACTIVITY_TYPES, activities, contact_events, deals, stage_changes
 from backend.db import Conn, add_row, utc_now
@@ -20,6 +21,7 @@ from backend.fields import (
     could_be_an_id,
     one_of,
 )
+from backend.users import by, nest_who, with_who
 
 router = APIRouter()
 
@@ -51,11 +53,15 @@ def not_found() -> HTTPException:
     return HTTPException(404, "This activity doesn't exist")
 
 
+def _with_who():
+    return with_who(select(activities), activities)
+
+
 def get_one(conn: Connection, activity_id: int) -> dict:
-    row = conn.execute(select(activities).where(activities.c.id == activity_id)).first()
+    row = conn.execute(_with_who().where(activities.c.id == activity_id)).first()
     if row is None:
         raise not_found()
-    return dict(row._mapping)
+    return nest_who(dict(row._mapping))
 
 
 def deal_exists(conn: Connection, deal_id: int) -> bool:
@@ -65,7 +71,7 @@ def deal_exists(conn: Connection, deal_id: int) -> bool:
 
 
 @router.post("/activities", status_code=201)
-def create_activity(body: ActivityCreate, conn: Conn) -> dict:
+def create_activity(body: ActivityCreate, conn: Conn, user: CurrentUser) -> dict:
     values = body.model_dump()
     if (values["contact_id"] is None) == (values["deal_id"] is None):
         raise FieldErrors({"relates_to": "Log the activity on one contact or one deal"})
@@ -77,12 +83,12 @@ def create_activity(body: ActivityCreate, conn: Conn) -> dict:
         raise FieldErrors({"done": NEEDS_FOLLOW_UP})
     if values["occurred_at"] is None:
         values["occurred_at"] = utc_now()
-    new_id = add_row(conn, activities, **values)
+    new_id = add_row(conn, activities, **values, **by(user))
     return get_one(conn, new_id)
 
 
 @router.patch("/activities/{activity_id}")
-def patch_activity(activity_id: RecordId, body: ActivityPatch, conn: Conn) -> dict:
+def patch_activity(activity_id: RecordId, body: ActivityPatch, conn: Conn, user: CurrentUser) -> dict:
     before = get_one(conn, activity_id)
     changes = body.model_dump(exclude_unset=True)
     follow_up_date = changes.get("follow_up_date", before["follow_up_date"])
@@ -92,7 +98,7 @@ def patch_activity(activity_id: RecordId, body: ActivityPatch, conn: Conn) -> di
             raise FieldErrors({"done": NEEDS_FOLLOW_UP})
         changes["done"] = False
     if changes:
-        conn.execute(update(activities).where(activities.c.id == activity_id).values(**changes))
+        conn.execute(update(activities).where(activities.c.id == activity_id).values(**changes, updated_by=user.id))
     return get_one(conn, activity_id)
 
 
@@ -111,7 +117,7 @@ _RANK = {"activity": 0, "stage_change": 1, "became_customer": 2}
 
 
 def _activity_entry(row, deal: dict | None) -> dict:
-    data = dict(row._mapping)
+    data = nest_who(dict(row._mapping))
     return {"key": f"activity-{row.id}", "kind": "activity", "at": row.occurred_at, **data, "deal": deal}
 
 
@@ -138,8 +144,7 @@ def deal_entries(conn: Connection, deal_ids: dict[int, str], *, label: bool) -> 
     tag = (lambda deal_id: {"id": deal_id, "name": deal_ids[deal_id]}) if label else (lambda _id: None)
     ids = list(deal_ids)
     entries = [
-        _activity_entry(row, tag(row.deal_id))
-        for row in conn.execute(select(activities).where(activities.c.deal_id.in_(ids)))
+        _activity_entry(row, tag(row.deal_id)) for row in conn.execute(_with_who().where(activities.c.deal_id.in_(ids)))
     ]
     entries += [
         _stage_entry(row, tag(row.deal_id))
@@ -163,8 +168,7 @@ def contact_timeline(contact_id: RecordId, conn: Conn) -> list[dict]:
     if not people.exists(conn, contact_id):
         raise HTTPException(404, "This contact doesn't exist")
     entries = [
-        _activity_entry(row, None)
-        for row in conn.execute(select(activities).where(activities.c.contact_id == contact_id))
+        _activity_entry(row, None) for row in conn.execute(_with_who().where(activities.c.contact_id == contact_id))
     ]
     entries += [
         {

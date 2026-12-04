@@ -21,6 +21,7 @@ import { useNewDeal } from "../deals/NewDealProvider";
 import { DealList } from "../deals/DealList";
 import { organizationDeleteImpact, useDeleteOrganization, useOrganization, type Organization } from "./api";
 import { OrganizationFormDialog } from "./OrganizationForm";
+import { addedBy } from "../users/people";
 
 export function OrganizationPage() {
   const id = useRecordId();
@@ -57,6 +58,7 @@ function OrganizationView({ organization: org }: { organization: Organization })
           { label: "Contacts", value: <span className="num">{org.contact_count}</span> },
           { label: "Open deals", value: <span className="num">{org.open_deal_count}</span> },
           { label: "Open value", value: <span className="num">{money(org.open_value)}</span> },
+          { label: "Added by", value: addedBy(org) },
         ]}
         actions={
           <>

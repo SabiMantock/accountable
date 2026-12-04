@@ -14,8 +14,9 @@ from fastapi.routing import APIRoute
 from sqlalchemy import select, update
 from sqlalchemy.exc import OperationalError
 
-from backend import main
-from backend.crm import activities, contacts, dashboard, deals, organizations, stages
+from backend import main, users
+from backend.auth import LOCAL_TOKEN
+from backend.crm.routes import MODULES
 from backend.crm.tables import organizations as organizations_table
 from backend.db import get_conn
 from backend.tests.helpers import WRITES, fill, local_client, positions, snapshot, world
@@ -70,7 +71,7 @@ def test_a_write_waits_for_one_already_under_way(app, make):
 def test_a_read_doesnt_wait_for_a_write(app, make):
     org = make.org("First")
     a_wrote = threading.Event()
-    writer = threading.Thread(target=_rename, args=(app, org["id"], "Retail"), kwargs={"wrote": a_wrote, "hold": 1.0})
+    writer = threading.Thread(target=_rename, args=(app, org["id"], "Retail"), kwargs={"wrote": a_wrote, "hold": 0.3})
     writer.start()
     a_wrote.wait(5)
     started = time.monotonic()
@@ -80,7 +81,7 @@ def test_a_read_doesnt_wait_for_a_write(app, make):
     took = time.monotonic() - started
     writer.join(15)
     assert names == ["First"]
-    assert took < 0.5, f"the read waited {took:.2f}s for the write"
+    assert took < 0.15, f"the read waited {took:.2f}s for the write, which holds on for 0.3s"
 
 
 def test_moves_made_at_the_same_time_all_land_and_keep_the_column_in_order(app, make):
@@ -136,7 +137,11 @@ def test_a_change_is_saved_before_its_reply_is_sent(app, make, method, path, bod
     path, body = fill(path, body, world(make))
     before = snapshot(app)
     content = json.dumps(body).encode() if body is not None else b""
-    headers = [(b"host", b"127.0.0.1"), (b"content-length", str(len(content)).encode())]
+    headers = [
+        (b"host", b"127.0.0.1"),
+        (b"authorization", f"Bearer {LOCAL_TOKEN}".encode()),
+        (b"content-length", str(len(content)).encode()),
+    ]
     if body is not None:
         headers.append((b"content-type", b"application/json"))
     scope = {
@@ -173,7 +178,7 @@ def test_a_change_is_saved_before_its_reply_is_sent(app, make, method, path, bod
 def test_every_route_that_uses_the_database_commits_before_replying():
     """A route that took get_conn without scope="function" would commit after its reply.
     Every one goes through Conn in backend/db.py."""
-    routers = [m.router for m in (stages, organizations, contacts, deals, activities, dashboard)] + [main.test_router]
+    routers = [users.router, *(m.router for m in MODULES), main.test_router]
     routes = [route for router in routers for route in router.routes]
     with_database = 0
     for route in routes:

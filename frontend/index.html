@@ -6,11 +6,16 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Accountable</title>
     <script>
-      // Sets dark mode before the page is drawn, so it never shows light first (MODE-3).
-      // The key is STORAGE_KEY in src/lib/mode.ts.
-      if (localStorage.getItem("accountable-theme") === "dark") {
-        document.documentElement.setAttribute("data-theme", "dark");
-      }
+      // Sets the mode before the page is drawn, so it never shows the other one first (MODE-3).
+      // Dark, or System on a dark device; nothing stored, or any other value, means System.
+      // The key and the rules are those of src/lib/mode.ts.
+      (function () {
+        var theme = localStorage.getItem("accountable-theme");
+        var deviceDark = matchMedia("(prefers-color-scheme: dark)").matches;
+        if (theme === "dark" || (theme !== "light" && deviceDark)) {
+          document.documentElement.setAttribute("data-theme", "dark");
+        }
+      })();
     </script>
     <!-- Linked here rather than imported by main.tsx, so the first frame already has the
          mode's colors instead of Chrome's default white (MODE-3). -->

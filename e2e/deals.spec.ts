@@ -42,7 +42,11 @@ for (const typed of ["48000", "48,000", "$48,000"]) {
     await expect(dialog).toBeHidden();
     expect((await findByName(request, "deals", `Typed ${typed}`)).value).toBe(48000);
     await page.getByLabel("Search deals").fill(`Typed ${typed}`);
-    await expect(table(page).locator("tbody tr").filter({ hasText: `Typed ${typed}` })).toContainText("$48,000");
+    await expect(
+      table(page)
+        .locator("tbody tr")
+        .filter({ hasText: `Typed ${typed}` }),
+    ).toContainText("$48,000");
   });
 }
 
@@ -95,7 +99,9 @@ test("each name links to its own page", async ({ page, request }) => {
 test("late deals show the Late badge next to the close date", async ({ page, request }) => {
   const rows = await get<Row[]>(request, "/deals");
   const today = new Date().toISOString().slice(0, 10);
-  const late = rows.filter((r) => ["new", "qualified", "proposal", "negotiation"].includes(r.stage) && r.close_date && r.close_date < today);
+  const late = rows.filter(
+    (r) => ["new", "qualified", "proposal", "negotiation"].includes(r.stage) && r.close_date && r.close_date < today,
+  );
   expect(late.length).toBe(4);
   await page.goto("/deals");
   await page.getByLabel("Search deals").fill("");
@@ -109,13 +115,19 @@ test("late deals show the Late badge next to the close date", async ({ page, req
   await expect(table(page).getByText("Late", { exact: true })).toHaveCount(0);
 });
 
-test("picking a contact fills an empty organization, and lists the organization's contacts first", async ({ page, request }) => {
+test("picking a contact fills an empty organization, and lists the organization's contacts first", async ({
+  page,
+  request,
+}) => {
   await page.goto("/deals");
   const dialog = await openNewDeal(page);
   await dialog.getByLabel("Name").fill("Picked through the contact");
   await dialog.getByLabel("Value").fill("1000");
   await dialog.getByRole("combobox", { name: "Main contact" }).fill("Ana R");
-  await page.getByRole("listbox", { name: "Main contact" }).getByRole("option", { name: /Ana Ruiz/ }).click();
+  await page
+    .getByRole("listbox", { name: "Main contact" })
+    .getByRole("option", { name: /Ana Ruiz/ })
+    .click();
   await expect(dialog.getByRole("combobox", { name: "Organization" })).toHaveValue("Northwind Traders");
 
   // With Northwind chosen, its contacts come first.
@@ -162,7 +174,11 @@ test("edit sends only what changed, and a stage change applies the stage's proba
   await expect(table(page).getByRole("row", { name: /Branch kiosks/ })).toContainText(money(61000 * 0.7));
 });
 
-test("an error from the server on a picker puts focus on that picker (UI-5)", async ({ page, request, consoleGuard }) => {
+test("an error from the server on a picker puts focus on that picker (UI-5)", async ({
+  page,
+  request,
+  consoleGuard,
+}) => {
   consoleGuard.allow("Failed to load resource: the server responded with a status of 422");
   const org = await createOrganization(request, { name: "Gone Before Saving" });
   await page.goto("/deals");
@@ -178,7 +194,10 @@ test("an error from the server on a picker puts focus on that picker (UI-5)", as
   await expect(dialog.getByRole("combobox", { name: "Organization" })).toBeFocused();
 });
 
-test("after a change of stage, a probability and close date set back to the saved ones are what's saved", async ({ page, request }) => {
+test("after a change of stage, a probability and close date set back to the saved ones are what's saved", async ({
+  page,
+  request,
+}) => {
   // STAGE-2 and STAGE-3. The 1st of this month, or the 2nd on the 1st, so it's in the calendar and isn't today.
   const closed = `${todayIso().slice(0, 8)}${new Date().getDate() === 1 ? "02" : "01"}`;
   await createDeal(request, { name: "Signed on the day", stage: "proposal", probability: 55, close_date: closed });
@@ -232,14 +251,23 @@ test("the deal page shows every fact in DEAL-1", async ({ page, request, checkPa
   await expect(header).toContainText(`${deal.probability}%`);
   await expect(header).toContainText(money((deal.value * deal.probability) / 100));
   await expect(header).toContainText(day(deal.close_date));
-  await expect(header.getByRole("link", { name: "Halden Freight" })).toHaveAttribute("href", `/organizations/${deal.organization_id}`);
-  await expect(header.getByRole("link", { name: "Tom Becker" })).toHaveAttribute("href", `/contacts/${deal.contact_id}`);
+  await expect(header.getByRole("link", { name: "Halden Freight" })).toHaveAttribute(
+    "href",
+    `/organizations/${deal.organization_id}`,
+  );
+  await expect(header.getByRole("link", { name: "Tom Becker" })).toHaveAttribute(
+    "href",
+    `/contacts/${deal.contact_id}`,
+  );
   await expect(header.getByRole("button", { name: "Edit" })).toBeVisible();
   await expect(header.getByRole("button", { name: "Delete" })).toBeVisible();
   await checkPage();
 });
 
-test("the stage control changes stage, probability and close date, logs the move, and tops the new column", async ({ page, request }) => {
+test("the stage control changes stage, probability and close date, logs the move, and tops the new column", async ({
+  page,
+  request,
+}) => {
   const deal = await findByName(request, "deals", "Line sensors retrofit");
   await page.goto(`/deals/${deal.id}`);
   const stages = page.getByRole("group", { name: "Stage" });
@@ -250,7 +278,9 @@ test("the stage control changes stage, probability and close date, logs the move
   const header = page.getByRole("region", { name: "Line sensors retrofit" });
   await expect(stages.getByRole("button", { name: "Negotiation" })).toHaveAttribute("aria-pressed", "true");
   await expect(header).toContainText("70%");
-  await expect(page.getByRole("region", { name: "Timeline" }).getByRole("listitem").first()).toContainText("Moved from Proposal to Negotiation");
+  await expect(page.getByRole("region", { name: "Timeline" }).getByRole("listitem").first()).toContainText(
+    "Moved from Proposal to Negotiation",
+  );
   let saved = await findByName(request, "deals", "Line sensors retrofit");
   expect([saved.stage, saved.probability, saved.position]).toEqual(["negotiation", 70, 0]);
 

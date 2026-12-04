@@ -1,0 +1,11 @@
+/* Tooltips stay Midnight with Sea Mist text in both modes (decision 22). */
+.tooltip {
+  z-index: 60;
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: var(--midnight);
+  color: var(--sea-mist);
+  font-size: 13px;
+  line-height: 1.3;
+  box-shadow: var(--shadow-float);
+}

@@ -20,6 +20,9 @@ export default defineConfig({
   test: {
     include: ["src/**/*.test.{ts,tsx}"],
     environment: "node",
+    // PERF-4: a test that takes a second here would be far slower on CI's machine, which
+    // keeps Vitest's own limit.
+    testTimeout: process.env.CI ? 5_000 : 1_000,
     coverage: {
       // Every source file counts, whether or not a test loads it.
       include: ["src/**/*.{ts,tsx}"],

@@ -12,14 +12,10 @@ const tsc = fileURLToPath(new URL("../node_modules/typescript/bin/tsc", import.m
 it.each([
   ["the frontend", "../"],
   ["the end-to-end tests", "../../e2e/"],
-])(
-  "%s type-check",
-  (_name, project) => {
-    const run = spawnSync(process.execPath, [tsc, "--noEmit", "-p", fileURLToPath(new URL(project, import.meta.url))], {
-      encoding: "utf8",
-    });
-    expect(run.stdout + run.stderr).toBe("");
-    expect(run.status).toBe(0);
-  },
-  60_000,
-);
+])("%s type-check", (_name, project) => {
+  const run = spawnSync(process.execPath, [tsc, "--noEmit", "-p", fileURLToPath(new URL(project, import.meta.url))], {
+    encoding: "utf8",
+  });
+  expect(run.stdout + run.stderr).toBe("");
+  expect(run.status).toBe(0);
+});

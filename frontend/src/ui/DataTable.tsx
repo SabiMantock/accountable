@@ -15,6 +15,7 @@ import { Button, IconButton } from "./Button";
 import { EmptyState } from "./EmptyState";
 import { compareValues, isEmpty, matchesSearch, PAGE_SIZE, pageCount, pageLabel, type Cell } from "./table";
 import styles from "./DataTable.module.css";
+import searchField from "./SearchField.module.css";
 
 export type Column<T> = {
   id: string;
@@ -134,7 +135,7 @@ export function DataTable<T extends { id: number }>(props: Props<T>) {
   return (
     <div className={styles.wrap}>
       <div className={styles.toolbar}>
-        <div className={styles.search}>
+        <div className={[searchField.field, styles.search].join(" ")}>
           <Search aria-hidden="true" />
           <label htmlFor={searchId} className="sr-only">
             Search {noun.many}

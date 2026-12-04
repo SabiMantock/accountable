@@ -1,6 +1,6 @@
 import type { ButtonHTMLAttributes, ReactNode, Ref } from "react";
-import { Tooltip } from "radix-ui";
 import styles from "./Button.module.css";
+import { WithTooltip } from "./Tooltip";
 
 type Variant = "primary" | "secondary" | "danger" | "ghost";
 
@@ -39,24 +39,17 @@ export function IconButton({
   ...rest
 }: IconButtonProps) {
   return (
-    <Tooltip.Root>
-      <Tooltip.Trigger asChild>
-        <button
-          type={type}
-          aria-label={label}
-          className={[styles.iconButton, styles[`tone-${tone}`], styles[`size-${size}`], className]
-            .filter(Boolean)
-            .join(" ")}
-          {...rest}
-        >
-          {icon}
-        </button>
-      </Tooltip.Trigger>
-      <Tooltip.Portal>
-        <Tooltip.Content className={styles.tooltip} sideOffset={6}>
-          {label}
-        </Tooltip.Content>
-      </Tooltip.Portal>
-    </Tooltip.Root>
+    <WithTooltip text={label}>
+      <button
+        type={type}
+        aria-label={label}
+        className={[styles.iconButton, styles[`tone-${tone}`], styles[`size-${size}`], className]
+          .filter(Boolean)
+          .join(" ")}
+        {...rest}
+      >
+        {icon}
+      </button>
+    </WithTooltip>
   );
 }

@@ -60,9 +60,9 @@ JSON under `/api`. Every route but `GET /api/health` and `GET /api/config` needs
 | `PATCH`, `DELETE /api/activities/{id}` | Edits (including `done`) or deletes one |
 | `GET /api/dashboard` | Every figure, chart series and list on the dashboard |
 | `GET /api/search?q=` | `{organizations, contacts, deals}`, each `{total, results}` with up to 5 results whose name contains `q` (SEARCH) |
-| `POST /api/test/reset` | Test mode only, and a 404 otherwise. `{data: "sample" \| "empty" \| "large"}` replaces everything with that set of data. It can also start the local user with no name, for the first sign-in's tests |
+| `POST /api/test/reset` | Test mode only, which only local mode can have, and a 404 otherwise. `{data: "sample" \| "empty" \| "large"}` replaces everything with that set of data. It can also start the local user with no name, for the first sign-in's tests |
 
-Every organization, contact, deal and activity in a reply carries `created_by` and `updated_by` as `{id, name}`.
+Every organization, contact, deal and activity in a list, in a single record's reply and in a timeline carries `created_by` and `updated_by` as `{id, name}`. The short summaries inside other replies leave them out: an organization's contacts and deals, a deal's organization and contact, the dashboard's lists and the search results.
 
 Errors:
 
@@ -73,7 +73,7 @@ Errors:
 
 The list endpoints return every record, and the frontend searches, sorts and pages them in the browser. At a few hundred records that's quicker than asking the server each time, and it keeps the API small.
 
-In the frontend, `lib/api.ts` sends the sign-in token with every request. It turns a network failure or a 502, 503 or 504 into the server-down message (UI-6). Vite answers a proxied request with 502 when the backend is down. A 401 shows the sign-in screen (AUTH-5), a 404 becomes the not-found screen (UI-7), and a 422 becomes errors on the form's fields.
+In the frontend, `lib/api.ts` sends the sign-in token with every request. It turns a network failure or a 502, 503 or 504 into the server-down message (UI-6), in local mode's words or the built app's as `GET /api/config` said. If that answer hasn't come yet, `npm run dev` counts as local and the built app doesn't. Vite answers a proxied request with 502 when the backend is down. A 401 shows the sign-in screen (AUTH-5), a 404 becomes the not-found screen (UI-7), and a 422 becomes errors on the form's fields.
 
 After any successful change, the frontend refreshes every cached query, so every screen shows the change on its next look. At a few hundred records that costs little, even over the internet, and it needs no list of which change touches what. Changes other people make show when a page next fetches its data, such as when it's opened again. Nothing updates live. Signing out clears the cache (AUTH-6). A deleted record's own query is dropped rather than refetched. A pipeline move is the exception: it updates the cached deals list straight away and rolls back if the server says no.
 

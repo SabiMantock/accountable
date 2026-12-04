@@ -1,0 +1,46 @@
+/* The sign-in and name screens: one panel centered on the page, with no top bar. */
+.screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-height: 100vh;
+  padding: 48px 24px;
+}
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 400px;
+  padding: 32px;
+  border-radius: var(--r-panel);
+  background: var(--panel);
+}
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.tagline {
+  color: var(--ink-muted);
+  font: 400 20px/1.25 var(--font-serif);
+}
+.heading {
+  font-size: 22px;
+  font-weight: 600;
+}
+.form {
+  display: flex;
+  flex-direction: column;
+}
+.submit {
+  width: 100%;
+  margin-top: 20px;
+  justify-content: center;
+}
+.under {
+  max-width: 400px;
+  color: var(--ink-muted);
+  text-align: center;
+}

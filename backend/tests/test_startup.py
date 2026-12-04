@@ -1,11 +1,16 @@
+import sqlite3
+from contextlib import closing
 from pathlib import Path
 
 from sqlalchemy import text
 
 import backend.main
 from backend import sample_data, settings
+from backend.db import current_revision, head_revision
 from backend.main import create_app
 from backend.tests.helpers import local_client
+
+SCHEMA_BEFORE_SIGN_IN = (Path(__file__).parent / "schema_before_sign_in.sql").read_text()
 
 
 def test_missing_folder_and_file_are_created(tmp_path: Path):
@@ -25,6 +30,32 @@ def test_tests_never_open_the_real_database(app):
     assert settings.db_path().resolve() != real
     assert backend.main.app.state.db_path.resolve() != real
     assert Path(app.state.db_path).resolve() != real
+
+
+def test_a_new_file_is_made_at_the_latest_migration(tmp_path: Path):
+    app = create_app(db_path=tmp_path / "accountable.db")
+    with local_client(app) as client:
+        assert client.get("/api/health").status_code == 200
+        assert current_revision(app.state.engine) == head_revision()
+
+
+def test_a_file_made_before_sign_in_is_brought_up_to_date_as_the_app_starts(tmp_path: Path):
+    """RUN-3: npm run dev on a file from before this change keeps its data."""
+    path = tmp_path / "accountable.db"
+    with closing(sqlite3.connect(path)) as conn:
+        conn.executescript(SCHEMA_BEFORE_SIGN_IN)
+        conn.execute(
+            "INSERT INTO organizations (name, created_at, updated_at) "
+            "VALUES ('Kept from before', '2026-01-05 09:00:00', '2026-01-05 09:00:00')"
+        )
+        conn.commit()
+    app = create_app(db_path=path)
+    with local_client(app) as client:
+        me = client.get("/api/me").json()
+        assert [(o["name"], o["created_by"]) for o in client.get("/api/organizations").json()] == [
+            ("Kept from before", {"id": me["id"], "name": "Local user"})
+        ]
+        assert current_revision(app.state.engine) == head_revision()
 
 
 def test_a_missing_file_is_filled_with_sample_data(tmp_path: Path):

@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import cases from "../../../../backend/tests/move_cases.json";
+import { recorded } from "../../test/data";
 import type { DealRow } from "../deals/api";
 import type { StageKey } from "../deals/stages";
 import { applyMove, dropIndex, openTotals, toColumns, totals } from "./board";
 
 function deal(id: number, name: string, stage: StageKey, position: number, extra: Partial<DealRow> = {}): DealRow {
   return {
+    ...recorded(),
     id,
     name,
     stage,

@@ -4,7 +4,10 @@ import { arrowsListening, card, laneNames } from "./board";
 
 const announcer = (page: import("@playwright/test").Page) => page.getByTestId("board-announcer");
 
-test("pick up with Space, move with the arrows within and between columns, drop with Space", async ({ page, request }) => {
+test("pick up with Space, move with the arrows within and between columns, drop with Space", async ({
+  page,
+  request,
+}) => {
   await page.goto("/pipeline");
   const proposal = await laneNames(page, "Proposal");
   const negotiation = await laneNames(page, "Negotiation");
@@ -54,7 +57,10 @@ test("Escape puts the card back where it was", async ({ page, request }) => {
   expect((await findByName(request, "deals", name)).stage).toBe("proposal");
 });
 
-test("moving into an empty lane and across a scrolled lane works by place, not by screen position", async ({ page, request }) => {
+test("moving into an empty lane and across a scrolled lane works by place, not by screen position", async ({
+  page,
+  request,
+}) => {
   await page.goto("/pipeline");
   const won = await laneNames(page, "Won");
   // The last card in Won is scrolled out of view; move it left into Negotiation.
@@ -65,7 +71,9 @@ test("moving into an empty lane and across a scrolled lane works by place, not b
   await arrowsListening(page);
   await page.keyboard.press("ArrowLeft");
   const negotiation = await laneNames(page, "Negotiation");
-  await expect(announcer(page)).toHaveText(`${name}: Negotiation, position ${negotiation.length} of ${negotiation.length}.`);
+  await expect(announcer(page)).toHaveText(
+    `${name}: Negotiation, position ${negotiation.length} of ${negotiation.length}.`,
+  );
   await page.keyboard.press("Space");
   await expect.poll(async () => (await findByName(request, "deals", name)).stage).toBe("negotiation");
 });

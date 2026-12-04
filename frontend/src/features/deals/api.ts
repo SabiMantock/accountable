@@ -1,10 +1,11 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { api } from "../../lib/api";
 import type { ContactStatus } from "../../ui/Badge";
+import type { Recorded } from "../auth/api";
 import type { TimelineEntry } from "../activities/api";
 import type { StageKey } from "./stages";
 
-export type DealRow = {
+export type DealRow = Recorded & {
   id: number;
   name: string;
   organization_id: number | null;

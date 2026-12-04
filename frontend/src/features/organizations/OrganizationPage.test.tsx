@@ -31,6 +31,21 @@ async function open(record: Organization, more: Record<string, unknown> = {}) {
 }
 
 describe("an organization's page", () => {
+  it("names who added it, by name, as the last key fact (USER-4)", async () => {
+    await open(
+      organization({
+        created_by: { id: 7, name: "Jordan Ellis" },
+        created_at: new Date(2026, 1, 3, 9, 0).toISOString(),
+      }),
+    );
+    const terms = within(screen.getByRole("region", { name: "Northwind Traders" })).getAllByRole("term");
+    const last = terms[terms.length - 1]!;
+    expect([last.textContent, last.nextElementSibling!.textContent]).toEqual([
+      "Added by",
+      "Jordan Ellis on 3 Feb 2026",
+    ]);
+  });
+
   it("shows its facts and notes, with its website in a new tab", async () => {
     await open(organization());
     expect(document.title).toBe("Northwind Traders · Accountable");

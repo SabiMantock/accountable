@@ -29,7 +29,7 @@ Chrome  --->  FastAPI on Render  --->  Postgres on Supabase
 ```
 
 - `npm run build` builds the frontend with `vite build` into `frontend/dist/`, which git ignores, and FastAPI serves it. One address means no cross-origin setup, as in local mode.
-- The backend checks each request's token against Supabase's public signing keys (`users.md`), fetched once and cached.
+- The backend checks each request's token against Supabase's public signing keys (`users.md`), fetched at startup and kept, then fetched again every five minutes.
 - It answers only its own host names: Render's address, from `RENDER_EXTERNAL_HOSTNAME`, which Render sets, and `127.0.0.1` and `localhost` for `npm start`. Any other `Host` gets a 400, as in local mode.
 - SQLAlchemy keeps a small pool of connections to Supabase, well inside the free plan's limit.
 
@@ -40,7 +40,7 @@ Chrome  --->  FastAPI on Render  --->  Postgres on Supabase
 - **Build**: installs the npm and Python packages, then runs `npm run build`.
 - **Start**: runs the migrations, then starts uvicorn on all addresses at the port Render gives in `PORT`.
 - **Health check**: `GET /api/health`.
-- **Settings**: the Node.js and Python versions, and `TZ`, the team's time zone (STAGE-10). `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` are listed with `sync: false`, so Render asks for their values and the file holds none.
+- **Settings**: the Node.js version, and `TZ`, the team's time zone (STAGE-10), set to `America/New_York` until the team says otherwise. Python's version comes from `.python-version`, which Render reads. `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` are listed with `sync: false`, so Render asks for their values and the file holds none.
 
 If the new version fails to start, for example because a migration fails, Render keeps the previous version running. Postgres runs each migration in a transaction, so a failed one changes nothing.
 
@@ -54,7 +54,7 @@ Set up once, by hand, in Supabase's dashboard:
 4. Copy the session pooler's connection string, with the database password in it, as `DATABASE_URL` (decision 35).
 5. Put the three settings in `.env` and in Render.
 
-The first deploy then makes the tables and loads the sample data (DEPLOY-4).
+The first deploy then makes the tables and loads the sample data (DEPLOY-4). Until it has, `npm start` stops and says the database has no tables yet (DEPLOY-6).
 
 **Row level security**: on Postgres, the migrations switch it on for every table, their own included, with no policies. Supabase's Data API, which anyone holding the publishable key can call, then finds no rows to read or change. The backend connects as the role that made the tables, which row level security doesn't limit.
 
