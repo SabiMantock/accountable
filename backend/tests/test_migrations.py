@@ -12,9 +12,9 @@ from alembic.autogenerate import compare_metadata
 from alembic.runtime.migration import MigrationContext
 from sqlalchemy import inspect, select
 
-from backend import migrate
+from backend import migrate, sample_data
 from backend.crm.tables import ALL_TABLES, organizations, users
-from backend.db import alembic_config, current_revision, head_revision, make_engine, metadata, upgrade
+from backend.db import alembic_config, current_revision, head_revision, is_empty, make_engine, metadata, upgrade
 from backend.sample_data import load_sample
 from backend.tests.helpers import empty_database
 
@@ -158,6 +158,26 @@ def test_migrate_fills_an_empty_database_once(team_database, capsys):
     assert migrate.main() == 0
     assert "The sample data is loaded" not in capsys.readouterr().out
     assert count() == first
+    engine.dispose()
+
+
+def fail_to_load(conn, today):
+    raise RuntimeError("The sample data failed to load")
+
+
+def test_a_failed_sample_load_leaves_the_database_new_for_the_next_deploy(team_database, monkeypatch, capsys):
+    """DEPLOY-4: the tables and the sample data go in together, so the next deploy loads it."""
+    with monkeypatch.context() as patch:
+        patch.setattr(sample_data, "load_sample", fail_to_load)
+        with pytest.raises(RuntimeError, match="failed to load"):
+            migrate.main()
+    assert is_empty(make_engine(team_database))
+
+    assert migrate.main() == 0
+    assert "The sample data is loaded" in capsys.readouterr().out
+    engine = make_engine(team_database)
+    with engine.connect() as conn:
+        assert len(conn.execute(select(organizations)).all()) == 12
     engine.dispose()
 
 

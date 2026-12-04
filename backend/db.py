@@ -4,7 +4,7 @@ SQL that only one database understands, SQLite's pragmas and Postgres's advisory
 lives here and in the migrations, and nowhere else.
 """
 
-from collections.abc import Generator, Iterator
+from collections.abc import Callable, Generator, Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
@@ -187,9 +187,10 @@ def _sqlite_foreign_keys(conn: Connection, state: str) -> None:
     cursor.close()
 
 
-def upgrade(engine: Engine) -> None:
-    """Brings the database up to the latest migration. A file made before migrations
-    existed is recognised by its tables and counts as 0001 (decision 15)."""
+def upgrade(engine: Engine, then: Callable[[Connection], None] | None = None) -> None:
+    """Brings the database up to the latest migration, then runs `then`, if given, in the same
+    transaction. A file made before migrations existed is recognised by its tables and
+    counts as 0001 (decision 15)."""
     with engine.connect() as conn:
         on_sqlite = conn.dialect.name == "sqlite"
         if on_sqlite:
@@ -204,6 +205,8 @@ def upgrade(engine: Engine) -> None:
                 if "alembic_version" not in existing and "organizations" in existing:
                     command.stamp(config, "0001")
                 command.upgrade(config, "head")
+                if then:
+                    then(conn)
                 if on_sqlite:
                     broken = conn.exec_driver_sql("PRAGMA foreign_key_check").all()
                     if broken:

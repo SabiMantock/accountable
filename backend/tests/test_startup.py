@@ -2,6 +2,7 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
+import pytest
 from sqlalchemy import text
 
 import backend.main
@@ -63,6 +64,23 @@ def test_a_missing_file_is_filled_with_sample_data(tmp_path: Path):
     with local_client(create_app(db_path=path)) as client:
         assert len(client.get("/api/organizations").json()) == 12
         assert len(client.get("/api/deals").json()) == 40
+
+
+def test_a_failed_sample_load_leaves_the_file_new_for_the_next_start(tmp_path: Path, monkeypatch):
+    """RUN-3: the tables and the sample data go in together, so the next start loads it."""
+    path = tmp_path / "accountable.db"
+
+    def fail_to_load(conn, today):
+        raise RuntimeError("The sample data failed to load")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(sample_data, "load_sample", fail_to_load)
+        with pytest.raises(RuntimeError, match="failed to load"), local_client(create_app(db_path=path)):
+            pass
+    assert path.exists()
+
+    with local_client(create_app(db_path=path)) as client:
+        assert len(client.get("/api/organizations").json()) == 12
 
 
 def test_an_existing_file_is_not_reseeded_and_keeps_its_changes(tmp_path: Path):

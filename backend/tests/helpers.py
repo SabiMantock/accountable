@@ -97,11 +97,20 @@ def token(
     issuer: str = f"{SUPABASE_URL}/auth/v1",
     audience: str = "authenticated",
     role: str = "authenticated",
+    is_anonymous: bool = False,
     expires_in: int = 3600,
 ) -> str:
     """A Supabase access token, as its sign-in hands one to the browser."""
     now = int(time.time())
-    claims = {"sub": sub, "aud": audience, "role": role, "iss": issuer, "iat": now, "exp": now + expires_in}
+    claims = {
+        "sub": sub,
+        "aud": audience,
+        "role": role,
+        "is_anonymous": is_anonymous,
+        "iss": issuer,
+        "iat": now,
+        "exp": now + expires_in,
+    }
     if email is not None:
         claims["email"] = email
     return jwt.encode(claims, key, algorithm="ES256", headers={"kid": key_id})

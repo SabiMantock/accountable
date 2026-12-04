@@ -65,7 +65,9 @@ class SupabaseKeys:
         self.client = _KeyClient(f"{self.issuer}/.well-known/jwks.json", headers={"apikey": publishable_key})
 
     def claims(self, token: str) -> dict[str, Any]:
-        """The token's claims, if it's a signed-in user's token from this project that hasn't expired."""
+        """The token's claims, if it's a signed-in user's token from this project that hasn't
+        expired. Supabase's anonymous sign-ins have the same role, so they're refused by their
+        own claim (decision 26)."""
         try:
             key = self.client.get_signing_key_from_jwt(token)
             claims = jwt.decode(
@@ -78,7 +80,7 @@ class SupabaseKeys:
             )
         except jwt.PyJWTError:
             raise unauthorized() from None
-        if claims.get("role") != "authenticated":
+        if claims.get("role") != "authenticated" or claims.get("is_anonymous"):
             raise unauthorized()
         return claims
 

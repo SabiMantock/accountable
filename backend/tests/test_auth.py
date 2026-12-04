@@ -32,6 +32,8 @@ REFUSED_BY_THE_BUILT_APP = {
     "from another Supabase project": token(issuer="https://other-project.supabase.co/auth/v1"),
     "for another audience": token(audience="somewhere-else"),
     "with the anon role": token(role="anon"),
+    # Supabase's anonymous sign-ins have the authenticated role too, marked only by this claim.
+    "from an anonymous sign-in": token(is_anonymous=True),
     "the local token": "local",
 }
 REFUSED_IN_LOCAL_MODE = {

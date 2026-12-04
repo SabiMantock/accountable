@@ -147,9 +147,8 @@ def start_built_app(app: FastAPI, config: Settings) -> None:
 async def lifespan(app: FastAPI):
     config: Settings = app.state.settings
     if config.local:
-        is_new = not config.db_path.exists()
         config.db_path.parent.mkdir(parents=True, exist_ok=True)
-        prepare(app.state.engine, is_new)
+        prepare(app.state.engine)
     else:
         start_built_app(app, config)
     yield

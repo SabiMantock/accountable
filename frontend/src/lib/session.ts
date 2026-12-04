@@ -64,10 +64,6 @@ export async function signInWithPassword(email: string, password: string): Promi
 }
 
 /**
- * Ends the sign-in in this browser and shows the sign-in screen at once. Everything the
- * browser had loaded is dropped, so whoever signs in next sees none of it (AUTH-6).
- */
-/**
  * The API refused the sign-in, so the sign-in screen shows "Your sign-in has ended" (AUTH-5).
  * A refusal that comes back after the person has signed out leaves that sign-out as it is.
  */
@@ -75,6 +71,10 @@ export async function signInEnded(): Promise<void> {
   if (queryClient.getQueryData(SESSION_KEY) !== "signedOut") await signOut("ended");
 }
 
+/**
+ * Ends the sign-in in this browser and shows the sign-in screen at once. Everything the
+ * browser had loaded is dropped, so whoever signs in next sees none of it (AUTH-6).
+ */
 export async function signOut(status: "signedOut" | "ended" = "signedOut"): Promise<void> {
   localStorage.removeItem(LOCAL_SESSION_STORAGE);
   queryClient.setQueryData(SESSION_KEY, status);

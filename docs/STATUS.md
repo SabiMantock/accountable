@@ -396,7 +396,7 @@ The spec now describes Accountable as it will be once `docs/changes/multi-user/i
 
 ## Build: sign-in, search and the user menu (branch `multi-user`), 3 Dec 2026
 
-`docs/changes/multi-user/plan.md` is built: all three phases, with every test in its Proof section written and passing. Nothing is committed yet. `npm run check` passes all nine checks after the review's fixes: 666 Vitest, 348 pytest and 172 Playwright tests, with backend coverage at 95%.
+`docs/changes/multi-user/plan.md` is built: all three phases, with every test in its Proof section written and passing. `npm run check` passes all nine checks after the review's fixes: 666 Vitest, 348 pytest and 172 Playwright tests, with backend coverage at 95%.
 
 - **Phase 1, sign-in and the database:** Alembic migrations for SQLite and Postgres, the `users` table and `created_by` and `updated_by` on every record, `CurrentUser` on the whole API router, `/api/config` and `/api/me`, the sign-in, local sign-in and name screens, "Added by" on record pages and the name on timeline activities, `render.yaml`, `npm start`, the built app's startup checks, and the one-second limit on unit tests. End-to-end: `sign-in.spec.ts`, `first-sign-in.spec.ts` and `added-by.spec.ts`; every OpenAPI route but the two open ones answers 401 without a sign-in.
 - **Phase 2, search:** `GET /api/search` (`backend/crm/search.py`) and the top bar's search box (`features/search/`), on Downshift's `useCombobox`. End-to-end: `search.spec.ts`, a PERF-2 test (results within half a second on the large set), and the top bar at 1280 pixels in `frame.spec.ts`.
@@ -428,3 +428,12 @@ The spec now describes Accountable as it will be once `docs/changes/multi-user/i
   - `npm start` run before the merge got as far as the database: the settings were all there, the frontend built and Supabase's keys checked out. It then stopped, as DEPLOY-6 says it should, because the team's database had no tables: Render makes them on its first deploy of main, after the merge (plan, Deploy steps 3 and 4). Its message only named decision 33, so for an empty database it now also says to merge and let Render deploy first, or else that `DATABASE_URL` isn't Render's database (`test_built_app.py`).
 - **Out of date above:** the Design section's note that `docs/TECH_STACK.md` and `.claude/agents/ui-check.md` are out of date. Both are updated now.
 
+## Second review: fixes to the nits (branch `multi-user`), 4 Dec 2026
+
+A second `reviewer` run on the branch against `main` found nothing Important and four nits, all now fixed. `npm run check` passes all nine checks: 666 Vitest, 351 pytest and 173 Playwright tests, with backend coverage at 95%.
+
+- **Anonymous sign-ins got in.** `claims()` in `backend/auth.py` checked only for the `authenticated` role, and Supabase's anonymous sign-ins have that role too, marked only by an `is_anonymous` claim (Supabase's docs, "Anonymous Sign-Ins"). Proved with a new case in `test_auth.py`, an anonymous token, which got a 200 from `GET /api/me` before the fix. Such tokens are now refused. Whether Supabase already blocks anonymous sign-ins while sign-ups are off isn't checked; the backend refuses them either way. `users.md` (the backend's check, decision 26) says so.
+- **A failed first load never loaded the sample data.** The migrations and the sample data were two transactions, and "new" was decided as "no tables" (Render) or "no file" (local mode) before either ran. If the sample data failed to load, the next start found the tables and skipped it for good. Proved with a new test for each, in `test_migrations.py` and `test_startup.py`, both failing before the fix. Now `prepare` in `backend/migrate.py` loads the sample data inside the migrations' transaction, through `upgrade`'s new `then`, so a failed load leaves no tables, and both Render and local mode decide "new" as "no tables". A file emptied by `npm run clear` keeps its tables, so it still stays empty. RUN-3 and DEPLOY-4 say so.
+- **Stale line:** the Build section above said nothing was committed. Removed.
+- **Misplaced comment:** `signOut`'s doc comment in `frontend/src/lib/session.ts` sat above `signInEnded`. Moved.
+- **Not done:** the reviewer's optional second guard, refusing to start when Supabase's settings report anonymous sign-ins on. The token check already closes it.

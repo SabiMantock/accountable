@@ -9,17 +9,23 @@ for its file when the backend starts (RUN-3).
 import sys
 from datetime import date
 
-from sqlalchemy import Engine
+from sqlalchemy import Connection, Engine
 
 from backend import sample_data, settings
-from backend.db import is_empty, make_engine, upgrade, writing
+from backend.db import is_empty, make_engine, upgrade
 
 
-def prepare(engine: Engine, is_new: bool) -> None:
-    upgrade(engine)
-    if is_new:
-        with writing(engine) as conn:
-            sample_data.load_sample(conn, date.today())
+def _load_sample(conn: Connection) -> None:
+    sample_data.load_sample(conn, date.today())
+
+
+def prepare(engine: Engine) -> bool:
+    """Brings the database up to the latest migration and, if it had no tables, loads the
+    sample data in the same transaction. If the load fails, the tables go too, so the next
+    start still finds the database new. Returns whether it loaded the sample data."""
+    is_new = is_empty(engine)
+    upgrade(engine, then=_load_sample if is_new else None)
+    return is_new
 
 
 def main() -> int:
@@ -29,8 +35,7 @@ def main() -> int:
         return 1
     engine = make_engine(url)
     try:
-        is_new = is_empty(engine)
-        prepare(engine, is_new)
+        is_new = prepare(engine)
     finally:
         engine.dispose()
     print("The database is at the latest migration." + (" The sample data is loaded." if is_new else ""))
